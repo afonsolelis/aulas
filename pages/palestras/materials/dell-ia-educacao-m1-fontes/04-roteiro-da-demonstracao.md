@@ -108,3 +108,41 @@ Cartões didáticos:
 - No teste, o gabarito de cada questão, abrindo a citação do texto de apoio.
 - Na apresentação, se algum slide trata de adição de frações, que o plano revisado deixou de cobrar.
 - Nos cartões, se a definição de fração irredutível corresponde à do texto.
+
+## Demonstração com a planilha, no Gemini
+
+Esta parte é feita no Gemini, antes do Gem de aulas, e não usa o caderno. A planilha 05-desempenho-6o-ano.xlsx (ou a versão .csv) não entra como fonte do caderno, para que o Pedido 5 continue sem resposta nas fontes.
+
+Anexe a planilha em uma conversa nova e cole o pedido:
+
+    C · Papel: Você é coordenador pedagógico de uma escola pública e analisa resultados de avaliação para orientar o planejamento dos professores.
+    R · Pedido: Com base na planilha anexada, com o resultado da avaliação diagnóstica de frações de quatro turmas de 6º ano, compare as turmas e indique em qual bloco de questões cada uma teve mais dificuldade.
+    E · Exemplos: Escreva as conclusões no modelo "No 6º _, a turma acertou __% das questões de frações equivalentes, contra __% no 6º _".
+    A · Ajustes: Use apenas os dados da planilha. Antes de calcular, aponte as células vazias e os valores fora do intervalo esperado e diga como os tratou. Não identifique estudantes.
+    T · Tipo de saída: Tabela com uma linha por turma (estudantes avaliados, nota média, mediana, percentual de acerto por bloco e frequência média), um gráfico de barras e três conclusões curtas.
+    E · Extras: Mostre como cada média foi calculada, para que eu possa conferir na planilha. Ao final, sugira o que retomar primeiro com cada turma.
+
+Pedidos de continuação:
+
+    Quantos estudantes de cada turma tiraram menos de 4 na diagnóstica? Mostre em um gráfico a distribuição das notas do 6º B.
+
+    Existe relação entre a frequência e a nota da diagnóstica? Mostre um gráfico de dispersão e diga o que ele permite e o que não permite concluir.
+
+### O que a planilha tem de propósito
+
+- Três estudantes faltaram à diagnóstica (6A-17, 6C-05 e 6C-23) e têm as células dos blocos vazias.
+- A nota do 1º bimestre de 6D-09 está como 85 no lugar de 8,5. Com o erro, a média do bimestre do 6º D sobe de 6,5 para 8,9.
+- Frações equivalentes é o bloco com menor acerto nas quatro turmas.
+- No 6º B, a média é 5,2 e a mediana é 6,5, porque 11 dos 32 estudantes tiraram menos de 4.
+- O 6º C tem a menor nota (4,1) e a menor frequência (81%). A correlação entre frequência e nota no conjunto das turmas é de 0,44.
+
+### Gabarito para a conferência
+
+| Turma | Avaliados | Nota média | Mediana | Frações equivalentes | Comparação | Adição | Frequência média |
+|---|---|---|---|---|---|---|---|
+| 6º A | 31 | 5,9 | 6 | 52% | 76% | 53% | 91% |
+| 6º B | 32 | 5,2 | 6,5 | 45% | 57% | 55% | 91% |
+| 6º C | 30 | 4,1 | 4 | 28% | 46% | 53% | 81% |
+| 6º D | 32 | 5,8 | 6 | 40% | 74% | 68% | 94% |
+
+Diante da turma, refaça uma das médias na planilha com MÉDIASE e mostre a linha da nota 85.
