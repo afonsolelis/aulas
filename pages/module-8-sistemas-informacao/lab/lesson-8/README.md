@@ -41,3 +41,7 @@ tcg-dataapp flow            # warehouse/tcg.duckdb, out/report.md, out/marts/*.p
 ## The second hour
 
 Each group orchestrates the pipeline of its own DataApp, packaged in Lesson 7, with `prompts/05_your_dataapp.md`: the graph of its tasks in `docs/dag.md`, a flow over the existing layers, the options of each task with a reason, tests with a fake source, and a deployment with a cron that fits the partner data. The activity is not graded; it prepares Lesson 9, in which the tests of the DataApp are the graded activity.
+
+## A shorter example
+
+`excel_flow/flow_excel.py` is a flow in one file that consumes an Excel workbook (the Olist sample of Module 11): two sheets read at the same time, a check before the writes, two marts in DuckDB and an artifact in the UI. It runs with `uv run flow_excel.py`; see `excel_flow/README.md`.
