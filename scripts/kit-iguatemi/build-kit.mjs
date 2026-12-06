@@ -12,9 +12,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FONTES = path.join(REPO, 'scripts/kit-iguatemi/fontes');
 const SAIDA = path.join(REPO, 'pages/palestras/assets/iguatemi/kit');
 

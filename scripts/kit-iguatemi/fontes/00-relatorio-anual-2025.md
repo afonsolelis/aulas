@@ -31,10 +31,10 @@ As vendas dos lojistas são informadas mensalmente pelos próprios lojistas e se
 
 ## 3. Prioridades estratégicas para 2026 a 2028
 
-1. **Crescimento seletivo.** O conselho aprovou um limite de R$ 500 milhões de capex de expansão para os próximos dezoito meses. Três projetos disputam esse limite (ver o estudo de expansão).
-2. **Carteira de contratos.** Contratos que representam 30% da ABL vencem entre 2027 e 2029, e a renovação é a principal alavanca de receita do período (ver a carteira de contratos).
-3. **Relacionamento com o cliente.** A rede quer integrar os dados do aplicativo, do estacionamento e do e-commerce para conhecer melhor o cliente de alta renda (ver o programa de relacionamento).
-4. **Uso responsável de IA.** As diretorias adotaram ferramentas de IA de forma descentralizada, e o conselho pediu uma proposta de governança (ver o diagnóstico de IA).
+1. **Crescimento seletivo.** O conselho aprovou um limite de R$ 500 milhões de capex de expansão para os próximos dezoito meses. Um novo shopping no Centro-Oeste e duas ampliações disputam esse limite (ver a proposta do Aurora Cerrado).
+2. **Carteira de contratos.** Contratos que representam 30% da ABL vencem entre 2027 e 2029, e a renovação é a principal alavanca de receita do período.
+3. **Relacionamento com o cliente.** A rede quer integrar os dados do aplicativo, do estacionamento e do e-commerce para conhecer melhor o cliente de alta renda.
+4. **Uso responsável de IA.** As diretorias adotaram ferramentas de IA de forma descentralizada, e o conselho pediu uma proposta de governança.
 
 ## 4. Principais riscos
 
