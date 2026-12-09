@@ -102,6 +102,8 @@
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
     th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
     .evidencias { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+    .evidencias { margin-bottom: 10px; }
+    .evidencias li strong { color: var(--deep); font-weight: 700; }
     .evidencias li { font-size: .88rem; line-height: 1.45; }
     input[type=password], input[type=text] {
       font: inherit; padding: 12px; border: 2px solid var(--line); border-radius: 6px;
@@ -379,12 +381,17 @@
   // O texto do banco vem em parágrafos separados por linha em branco, com os
   // pontos de apoio entre asteriscos duplos. A conversão ocorre depois do
   // escape, de modo que o texto do banco não injeta marcação.
+  const rico = t => esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // Um bloco em que toda linha começa por "- " vira lista.
   const paragrafos = t => String(t ?? '').split(/\n\s*\n/)
     .map(p => p.trim()).filter(Boolean)
     .map(p => {
       const fig = p.match(/^\[\[fig:([a-z]+)\]\]$/);
       if (fig) return FIGURAS[fig[1]] ? FIGURAS[fig[1]]() : '';
-      return `<p>${esc(p).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')}</p>`;
+      const linhas = p.split('\n').map(l => l.trim());
+      if (linhas.every(l => l.startsWith('- ')))
+        return `<ul class="evidencias">${linhas.map(l => `<li>${rico(l.slice(2))}</li>`).join('')}</ul>`;
+      return `<p>${rico(p)}</p>`;
     }).join('');
 
 
@@ -530,7 +537,7 @@
     if (!dn) return '';
     return `<div class="peca" style="padding:4px 0 4px 14px;margin:12px 0"><span class="selo">${esc(u('dadoNovo'))}</span>
       <h3 style="margin-top:8px">${esc(tr(dn.titulo))}</h3>${paragrafos(tr(dn.texto))}
-      <ul class="evidencias">${(dn.evidencias || []).map(e => `<li>${esc(tr(e))}</li>`).join('')}</ul></div>`;
+      <ul class="evidencias">${(dn.evidencias || []).map(e => `<li>${rico(tr(e))}</li>`).join('')}</ul></div>`;
   }
 
   function htmlQuestao(r1, r2, pergunta, conferencia) {
@@ -619,7 +626,7 @@
     $('#reservado').hidden = !dn;
     $('#dado-novo').innerHTML = dn
       ? `<h3>${esc(tr(dn.titulo))}</h3>${paragrafos(tr(dn.texto))}
-         <ul class="evidencias">${(dn.evidencias || []).map(e => `<li>${esc(tr(e))}</li>`).join('')}</ul>
+         <ul class="evidencias">${(dn.evidencias || []).map(e => `<li>${rico(tr(e))}</li>`).join('')}</ul>
          <p style="margin-top:12px"><b>${esc(tr(dn.pergunta) || '')}</b></p>`
       : '';
   }

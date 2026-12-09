@@ -130,6 +130,8 @@
     .roteiro b { display: block; font-size: .8rem; margin-bottom: 2px; }
     .roteiro span { font-size: .85rem; line-height: 1.45; }
     .evidencias { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 7px; }
+    .evidencias { margin-bottom: 10px; }
+    .evidencias li strong { color: var(--deep); font-weight: 700; }
     .evidencias li { font-size: .87rem; line-height: 1.45; }
     .trajeto { display: grid; gap: 7px; margin-top: 10px; }
     .trajeto div { display: flex; justify-content: space-between; gap: 10px; font-size: .85rem;
@@ -394,12 +396,17 @@
   // O texto do banco vem em parágrafos separados por linha em branco, com os
   // pontos de apoio entre asteriscos duplos. A conversão ocorre depois do
   // escape, de modo que o texto do banco não injeta marcação.
+  const rico = t => esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // Um bloco em que toda linha começa por "- " vira lista.
   const paragrafos = t => String(t ?? '').split(/\n\s*\n/)
     .map(p => p.trim()).filter(Boolean)
     .map(p => {
       const fig = p.match(/^\[\[fig:([a-z]+)\]\]$/);
       if (fig) return FIGURAS[fig[1]] ? FIGURAS[fig[1]]() : '';
-      return `<p>${esc(p).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')}</p>`;
+      const linhas = p.split('\n').map(l => l.trim());
+      if (linhas.every(l => l.startsWith('- ')))
+        return `<ul class="evidencias">${linhas.map(l => `<li>${rico(l.slice(2))}</li>`).join('')}</ul>`;
+      return `<p>${rico(p)}</p>`;
     }).join('');
 
   let eu = null;        // { id, nome }
@@ -568,7 +575,7 @@
   function htmlDadoNovo() {
     const r = s.dado_novo;
     if (!r) return '';
-    const ev = (r.evidencias || []).map(e => `<li>${esc(tr(e))}</li>`).join('');
+    const ev = (r.evidencias || []).map(e => `<li>${rico(tr(e))}</li>`).join('');
     return `
       <div class="bloco destaque"><span class="selo">${esc(u('dadoNovo'))}</span>
         <h2 style="margin-top:9px">${esc(tr(r.titulo))}</h2>
