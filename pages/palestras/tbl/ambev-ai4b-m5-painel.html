@@ -165,7 +165,7 @@
       border-radius: 2px; background: transparent; color: inherit; cursor: pointer; opacity: .7; }
     .idiomas button[aria-pressed="true"] { opacity: 1; background: var(--paper); color: var(--ink); }
     .peca { border-left: 4px solid var(--deep); }
-    .peca-fig { margin: 0 0 12px; max-width: 420px; }
+    .peca-fig { margin: 0 0 12px; max-width: 520px; }
     .peca-fig figcaption { font-size: .8rem; font-weight: 600; margin-bottom: 4px; }
     .peca-fig svg { width: 100%; height: auto; display: block; }
   </style>
@@ -182,7 +182,7 @@
   <header class="barra">
     <div>
       <div class="sub">Painel do professor · AI for Business · Ambev · Dia 3</div>
-      <div class="titulo" id="fase-titulo">TBL — Seis análises na mesa da Helena</div>
+      <div class="titulo" id="fase-titulo">TBL — Três decisões antes do conselho</div>
     </div>
     <div style="display:flex;align-items:center;gap:20px">
       <div class="idiomas" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button><button type="button" data-lang="es">ES</button></div>
@@ -326,10 +326,15 @@
     conducaoT: { en: 'Call first those who chose the least voted decision and ask for the cost they accept, and only then ask those who chose the most voted one to answer the objection.',
                  pt: 'Chame primeiro quem escolheu a decisão menos votada e peça o custo assumido, e não o benefício. Em seguida, peça a quem escolheu a mais votada que responda à objeção levantada.',
                  es: 'Llame primero a quienes eligieron la decisión menos votada y pida el costo asumido, y solo después pida a quienes eligieron la más votada que respondan a la objeción.' },
-    consol:    { en: 'Six analyses and the question asked before approving each one', pt: 'Seis análises e a pergunta feita antes de aprovar cada uma', es: 'Seis análisis y la pregunta hecha antes de aprobar cada uno' },
+    consol:    { en: 'Three pieces and the question asked before taking each one to the board', pt: 'Três peças e a pergunta feita antes de levar cada uma ao conselho', es: 'Tres piezas y la pregunta hecha antes de llevar cada una al consejo' },
     reviram:   { en: '{0} of {1} revised the decision.', pt: '{0} de {1} reviram a decisão.', es: '{0} de {1} revisaron la decisión.' },
-    figTitulo: { en: 'Gross margin by fiscal year', pt: 'Margem bruta por ano fiscal', es: 'Margen bruto por año fiscal' },
-    figAlt:    { en: 'Bar chart of gross margin with the vertical axis starting at 46%', pt: 'Gráfico de barras da margem bruta com o eixo vertical começando em 46%', es: 'Gráfico de barras del margen bruto con el eje vertical empezando en 46%' }
+    figTitulo: { en: 'Gross margin from FY24 to FY26: what each factor added or took, in percentage points', pt: 'Margem bruta do FY24 ao FY26: o que cada fator acrescentou ou tirou, em pontos percentuais', es: 'Margen bruto del FY24 al FY26: lo que cada factor agregó o quitó, en puntos porcentuales' },
+    figAlt: { en: 'Bridge chart: gross margin starts at 50.1% in FY24, the mix adds 0.4 point, list price adds 3.7, cost per hl takes 6.1 and discounts take 1.5, and it ends at 46.6% in FY26, below the 48% target', pt: 'Gráfico de ponte: a margem bruta parte de 50,1% no FY24, o mix acrescenta 0,4 ponto, o preço de lista acrescenta 3,7, o custo por hl tira 6,1 e os descontos tiram 1,5, e ela termina em 46,6% no FY26, abaixo da meta de 48%', es: 'Gráfico de puente: el margen bruto parte de 50,1% en el FY24, el mix agrega 0,4 punto, el precio de lista agrega 3,7, el costo por hl quita 6,1 y los descuentos quitan 1,5, y termina en 46,6% en el FY26, por debajo de la meta del 48%' },
+    pMix: { en: 'Mix', pt: 'Mix', es: 'Mix' },
+    pPreco: { en: 'List price', pt: 'Preço', es: 'Precio' },
+    pCusto: { en: 'Cost/hl', pt: 'Custo/hl', es: 'Costo/hl' },
+    pDesc: { en: 'Discounts', pt: 'Descontos', es: 'Descuentos' },
+    pMeta: { en: '48% target', pt: 'meta de 48%', es: 'meta del 48%' }
   };
   const u = (k, ...a) => {
     let t = (UI[k] || {})[lang] ?? (UI[k] || {}).en ?? k;
@@ -340,22 +345,36 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g,
     c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-  /* A peça da primeira questão é um gráfico com o eixo cortado. Ele é
-     desenhado aqui para que o participante veja a imagem que o conselho veria. */
-  function figMargem() {
-    const base = 150, topo = 22, y = v => base - (v - 46) / 4.5 * (base - topo);
-    const barra = (x, v, ano) => `<rect x="${x}" y="${y(v)}" width="58" height="${base - y(v)}" fill="var(--deep)"/>
-      <text x="${x + 29}" y="${y(v) - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${num(v.toFixed(1))}%</text>
-      <text x="${x + 29}" y="${base + 16}" text-anchor="middle" font-size="11" fill="var(--muted)">${ano}</text>`;
-    const marca = v => `<line x1="46" x2="300" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>
-      <text x="40" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${v}%</text>`;
+  /* A conferência da primeira questão é uma ponte da margem: os dois
+     níveis aparecem como marcas, e só as variações são barras, de modo que o
+     eixo cortado não distorce comprimento algum. */
+  function figPonte() {
+    const base = 150, topo = 16, min = 45, max = 55, L = 62, x0 = 48, larg = 40;
+    const y = v => base - (v - min) / (max - min) * (base - topo);
+    const pt = v => num(v.toFixed(1));
+    const rot = (i, t) => `<text x="${x0 + i * L + larg / 2}" y="${base + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(t)}</text>`;
+    const nivel = (i, v, t) => `<line x1="${x0 + i * L}" x2="${x0 + i * L + larg}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ink)" stroke-width="3"/>
+      <text x="${x0 + i * L + larg / 2}" y="${y(v) - 7}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${pt(v)}%</text>${rot(i, t)}`;
+    const grade = v => `<line x1="42" x2="438" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>
+      <text x="36" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${v}%</text>`;
+    let atual = 50.1, corpo = '';
+    [['pMix', 0.4], ['pPreco', 3.7], ['pCusto', -6.1], ['pDesc', -1.5]].forEach(([k, d], j) => {
+      const i = j + 1, novo = atual + d, alto = Math.min(y(atual), y(novo));
+      corpo += `<line x1="${x0 + (i - 1) * L + larg}" x2="${x0 + i * L}" y1="${y(atual)}" y2="${y(atual)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/>
+        <rect x="${x0 + i * L}" y="${alto}" width="${larg}" height="${Math.abs(y(atual) - y(novo))}" fill="${d > 0 ? 'var(--deep)' : 'var(--ds-coral-texto, #d53f44)'}"/>
+        <text x="${x0 + i * L + larg / 2}" y="${alto - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${d > 0 ? '+' : '−'}${pt(Math.abs(d))}</text>${rot(i, u(k))}`;
+      atual = novo;
+    });
+    corpo += `<line x1="${x0 + 4 * L + larg}" x2="${x0 + 5 * L}" y1="${y(46.6)}" y2="${y(46.6)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/>`;
     return `<figure class="peca-fig"><figcaption>${esc(u('figTitulo'))}</figcaption>
-      <svg viewBox="0 0 320 176" role="img" aria-label="${esc(u('figAlt'))}" style="font-family:var(--ds-mono, monospace)">
-        ${marca(46)}${marca(48)}${marca(50)}
-        ${barra(70, 50.1, 'FY24')}${barra(150, 48.4, 'FY25')}${barra(230, 46.6, 'FY26')}
+      <svg viewBox="0 0 440 176" role="img" aria-label="${esc(u('figAlt'))}" style="font-family:var(--ds-mono, monospace)">
+        ${grade(46)}${grade(50)}${grade(54)}
+        <line x1="42" x2="438" y1="${y(48)}" y2="${y(48)}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="5 3"/>
+        <text x="438" y="${y(48) - 4}" text-anchor="end" font-size="10" font-weight="700" fill="var(--ink)">${esc(u('pMeta'))}</text>
+        ${nivel(0, 50.1, 'FY24')}${corpo}${nivel(5, 46.6, 'FY26')}
       </svg></figure>`;
   }
-  const FIGURAS = { margem: figMargem };
+  const FIGURAS = { ponte: figPonte };
 
   // O texto do banco vem em parágrafos separados por linha em branco, com os
   // pontos de apoio entre asteriscos duplos. A conversão ocorre depois do
@@ -373,15 +392,15 @@
   const DESCRICAO = {
     lobby: 'Sala em formação', voto1: 'Primeira decisão individual', discussao: 'Discussão das justificativas',
     voto2: 'Segunda decisão com a turma à vista', sintese: 'Síntese da questão',
-    revelacao: 'Consolidado das seis questões'
+    revelacao: 'Consolidado das três questões'
   };
   const INSTRUCAO = {
-    lobby: 'A turma lê o caso. Abra a primeira questão quando a leitura estiver concluída.',
-    voto1: 'Três minutos de decisão individual. A distribuição permanece oculta para o participante.',
-    discussao: 'Quatro minutos de discussão. As justificativas já estão no aparelho de cada um, sem identificação do autor. A conferência da peça foi liberada agora e está projetada abaixo.',
-    voto2: 'Dois minutos com a distribuição e as justificativas à vista. A decisão pode ser alterada até o fim do prazo.',
+    lobby: 'A turma lê o caso e os seis indicadores. Abra a primeira questão quando a leitura estiver concluída.',
+    voto1: 'Cinco minutos de decisão individual, já com a extensão aplicada pelo painel. A distribuição permanece oculta para o participante.',
+    discussao: 'Oito minutos de discussão. As justificativas já estão no aparelho de cada um, sem identificação do autor. A conferência da peça foi liberada agora e está projetada abaixo.',
+    voto2: 'Quatro minutos com a distribuição e as justificativas à vista. A decisão pode ser alterada até o fim do prazo.',
     sintese: 'As duas distribuições e a trajetória desta questão estão na tela da turma. Avance para a questão seguinte.',
-    revelacao: 'O consolidado das seis questões está na tela da turma.'
+    revelacao: 'O consolidado das três questões está na tela da turma.'
   };
   const ROTULO_AVANCAR = {
     lobby: 'Abrir a questão 1', voto1: 'Encerrar e abrir a discussão', discussao: 'Abrir a segunda decisão',
@@ -427,6 +446,16 @@
     n = Math.max(0, Number(n) || 0);
     return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
   };
+
+  /* As três questões são mais densas que as do desenho original do TBL, e a
+     duração das fases é fixa no banco (3, 4 e 2 minutos). Ao abrir uma fase com
+     prazo, o painel aplica as extensões de dois minutos abaixo, o que leva as
+     fases a 5, 8 e 4 minutos. O botão "+2 min" continua disponível. */
+  const EXTENSOES = { voto1: 1, discussao: 2, voto2: 1 };
+  async function estenderFase() {
+    if (!s || !EXTENSOES[s.fase]) return;
+    for (let i = 0; i < EXTENSOES[s.fase]; i++) s = await chamar('estender');
+  }
 
   async function chamar(acao) {
     const { data, error } = await db.rpc('tbl_host', { p_slug: SLUG, p_token: token, p_acao: acao });
@@ -500,7 +529,7 @@
     const dn = s.dado_novo;
     if (!dn) return '';
     return `<div class="peca" style="padding:4px 0 4px 14px;margin:12px 0"><span class="selo">${esc(u('dadoNovo'))}</span>
-      <h3 style="margin-top:8px">${esc(tr(dn.titulo))}</h3><p>${esc(tr(dn.texto))}</p>
+      <h3 style="margin-top:8px">${esc(tr(dn.titulo))}</h3>${paragrafos(tr(dn.texto))}
       <ul class="evidencias">${(dn.evidencias || []).map(e => `<li>${esc(tr(e))}</li>`).join('')}</ul></div>`;
   }
 
@@ -531,7 +560,7 @@
   function desenhar() {
     const sufixo = ['lobby','revelacao'].includes(s.fase) ? '' : ` · questão ${s.questao}/${s.total_questoes}`;
     $('#selo-fase').textContent = (NOMES_FASE[s.fase] || s.fase) + sufixo;
-    $('#fase-titulo').textContent = 'TBL — ' + (DESCRICAO[s.fase] || 'Seis análises');
+    $('#fase-titulo').textContent = 'TBL — ' + (DESCRICAO[s.fase] || 'Três decisões');
     $('#fase-descricao').textContent = (DESCRICAO[s.fase] || '') + (s.categoria && sufixo ? ' · ' + tr(s.categoria) : '');
     $('#fase-instrucao').textContent = INSTRUCAO[s.fase] || '';
     $('#btn-avancar').textContent = ROTULO_AVANCAR[s.fase] || 'Avançar fase';
@@ -589,7 +618,7 @@
     const dn = s.dado_novo;
     $('#reservado').hidden = !dn;
     $('#dado-novo').innerHTML = dn
-      ? `<h3>${esc(tr(dn.titulo))}</h3><p>${esc(tr(dn.texto))}</p>
+      ? `<h3>${esc(tr(dn.titulo))}</h3>${paragrafos(tr(dn.texto))}
          <ul class="evidencias">${(dn.evidencias || []).map(e => `<li>${esc(tr(e))}</li>`).join('')}</ul>
          <p style="margin-top:12px"><b>${esc(tr(dn.pergunta) || '')}</b></p>`
       : '';
@@ -682,6 +711,7 @@
     document.querySelectorAll('[data-acao]').forEach(x => x.disabled = true);
     try {
       s = await chamar(acao);
+      if (['avancar', 'proxima', 'iniciar'].includes(acao)) await estenderFase();
       prazo = s.restante === null ? 0 : Date.now() + s.restante * 1000;
       chaveRender = '';
       desenhar(); atualizarRelogio();
