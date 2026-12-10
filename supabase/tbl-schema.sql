@@ -73,6 +73,7 @@ create table tbl_sessions (
   -- do professor, para que a discussão presencial não seja atropelada
   -- pelo relógio.
   fase_termina_em timestamptz,
+  duracoes        jsonb,          -- prazo por fase desta sala, em segundos; nulo usa tbl_duracao
   aberta_em       timestamptz,
   criada_em       timestamptz not null default now()
 );

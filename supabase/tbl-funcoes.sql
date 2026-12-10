@@ -26,6 +26,19 @@ returns int language sql immutable as $$
   end;
 $$;
 
+-- Duração por sala: a coluna tbl_sessions.duracoes, quando preenchida, troca o
+-- prazo padrão da fase naquela sala, por exemplo
+-- {"voto1": 300, "discussao": 600, "voto2": 240}. Salas sem a coluna
+-- preenchida seguem tbl_duracao.
+alter table tbl_sessions add column if not exists duracoes jsonb;
+
+create or replace function tbl_duracao_sala(p_slug text, p_fase text)
+returns int language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(
+    (select nullif(duracoes ->> p_fase, '')::int from tbl_sessions where slug = p_slug),
+    tbl_duracao(p_fase));
+$$;
+
 create or replace function tbl_proxima_fase(p_fase text)
 returns text language sql immutable as $$
   select case p_fase
@@ -332,7 +345,7 @@ begin
     delete from tbl_votos where session_slug = p_slug;
     update tbl_sessions
        set fase = 'voto1', questao = 1, aberta_em = now(),
-           fase_termina_em = now() + make_interval(secs => tbl_duracao('voto1'))
+           fase_termina_em = now() + make_interval(secs => tbl_duracao_sala(p_slug, 'voto1'))
      where slug = p_slug;
 
   elsif p_acao = 'avancar' then
@@ -344,8 +357,8 @@ begin
     update tbl_sessions
        set fase = v_nova,
            aberta_em = coalesce(aberta_em, now()),
-           fase_termina_em = case when tbl_duracao(v_nova) is null then null
-                                  else now() + make_interval(secs => tbl_duracao(v_nova)) end
+           fase_termina_em = case when tbl_duracao_sala(p_slug, v_nova) is null then null
+                                  else now() + make_interval(secs => tbl_duracao_sala(p_slug, v_nova)) end
      where slug = p_slug;
 
   elsif p_acao = 'proxima' then
@@ -355,7 +368,7 @@ begin
       update tbl_sessions
          set questao = v_s.questao + 1, fase = 'voto1',
              aberta_em = coalesce(aberta_em, now()),
-             fase_termina_em = now() + make_interval(secs => tbl_duracao('voto1'))
+             fase_termina_em = now() + make_interval(secs => tbl_duracao_sala(p_slug, 'voto1'))
        where slug = p_slug;
     end if;
 
@@ -431,6 +444,7 @@ end $$;
 -- Permissões
 -- ---------------------------------------------------------------------
 revoke all on function tbl_duracao(text)                     from public;
+revoke all on function tbl_duracao_sala(text,text)           from public, anon, authenticated;
 revoke all on function tbl_proxima_fase(text)                from public;
 revoke all on function tbl_total_questoes(text)              from public;
 revoke all on function tbl_distribuicao(text,int,int)        from public;
