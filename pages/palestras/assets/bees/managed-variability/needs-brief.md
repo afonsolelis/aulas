@@ -51,6 +51,10 @@ integrated systems; a slow ERP must not slow down order issuing for anyone else.
 
 ## What each group delivers (Architecture Option Sketch)
 
-For each need: type of variation and binding time, two options to accommodate it, the effect of
-each option on code, deployment, testing, operations and cost, the missing information, the
-preferred option and what happens to the end user and to the critical services if it fails.
+For each need: the business driver and the type of variation, at least one quality scenario
+written with ISO/IEC 25010:2023 and a response measure, the RM-ODP viewpoint in which the
+variation originates, two architectural approaches, the analysis of each approach against the
+scenarios (sensitivity points, tradeoff points, risks and non-risks), and the decision of the
+group with its rationale and with what would change it. The working tables are in
+`utility-tree-template.md`, `rm-odp-table-template.md`, `atam-table-template.md` and
+`decision-record-template.md`.
