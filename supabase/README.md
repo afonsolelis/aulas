@@ -30,13 +30,24 @@ Na VPS, sem túnel: `docker exec -i postgres-mep8w8n2uxj8gfu2m2g9gvaw psql -U po
 Não rode `quiz-schema.sql` nem `tbl-schema.sql`: eles recriam as tabelas e apagam as salas. Depois de criar ou trocar
 função, `notify pgrst, 'reload schema'` faz o PostgREST enxergar a mudança.
 
+## Entrega dos trabalhos do Inteli Camp
+
+`camp-entregas.sql` cria as tabelas e funções `camp_*` da entrega por grupo (`pages/inteli-camp/entrega.html` e
+`entrega-professor.html`). Os arquivos enviados ficam no próprio Postgres, em partes de 1 MiB (`camp_partes`), com teto
+de 100 MB por arquivo, 400 MB por grupo e 8 GB por edição. O arquivo é idempotente e pode ser reaplicado.
+
+Cada edição é uma linha de `camp_edicoes`, criada por um arquivo privado em `supabase/private/` no formato de
+`camp-entregas-seed.example.sql`, que também define o token do professor. As páginas recebem a edição por
+`?edicao=<slug>`. A edição `inteli-camp-teste` serve para ensaio. Para liberar o espaço de uma edição encerrada:
+`delete from camp_edicoes where slug = '<slug>';` (apaga grupos, participantes e arquivos em cascata).
+
 ## O que mudou em relação ao Supabase
 
 - Sem Realtime: as páginas consultam o estado a cada segundo.
 - Sem login: a API só atende o papel `anon`. As famílias `alocacao_*` e `modulo_*`, que exigem login com Google,
   vieram com dados e políticas, mas ficam inacessíveis até haver autenticação. Os usuários do Supabase Auth não foram
   copiados; o schema `auth` do banco novo só tem `uid()`, `jwt()`, `role()` e `email()`, que leem o JWT.
-- Sem storage: nenhuma página do repositório usava arquivos do Supabase.
+- Sem storage: a única página que recebe arquivos, a entrega do Inteli Camp, grava no próprio banco.
 
 ## Validação feita na virada (07/11/2026)
 
