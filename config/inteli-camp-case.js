@@ -1,5 +1,5 @@
 /* ============================================================================
- *  INTELI CAMP — METADADOS DO CASE (fonte única)
+ *  INTELI CAMP — EDIÇÃO DE JULHO DE 2026 — METADADOS DO CASE (fonte única)
  * ----------------------------------------------------------------------------
  *  Edite APENAS este arquivo para trocar o case da edição. Os valores se
  *  propagam automaticamente para os slides e para o material (todos os trechos
