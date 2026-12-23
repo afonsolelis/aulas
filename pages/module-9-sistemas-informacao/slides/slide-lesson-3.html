@@ -1,505 +1,170 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aula 3 - Modelagem do Banco de Dados - Inteli</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap"
-    rel="stylesheet">
-  <title>Aula 3 - SQL Avançado e Dapper - Inteli</title>
-  <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="../../../css/inteli-styles.css" rel="stylesheet">
   <style>
     :root {
-      --inteli-purple: #2e2640;
-      --inteli-blue: #89cea5;
-      --inteli-dark-purple: #2E2640;
-      --inteli-light-purple: #caced6;
+      --si: var(--si-blue);
+      --ink: var(--inteli-dark-purple);
+      --accent: var(--inteli-purple);
+      --paper: var(--inteli-white);
+      --line: var(--inteli-light-gray);
+      --muted: var(--inteli-dark-gray);
+      --si-deep: color-mix(in srgb, var(--si) 42%, var(--ink));
+      --soft-si: color-mix(in srgb, var(--si) 20%, var(--paper));
+      --soft-ink: color-mix(in srgb, var(--ink) 7%, var(--paper));
+      --soft-accent: color-mix(in srgb, var(--accent) 13%, var(--paper));
     }
-
-    body {
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      font-family: "Inter", sans-serif;
+    *, *::before, *::after { box-sizing:border-box; }
+    body { margin:0; overflow:hidden; font-family:'Inter',sans-serif; background:var(--soft-ink); color:var(--ink); }
+    .slide-container { width:100vw; height:100vh; position:relative; overflow:hidden; }
+    .slide { position:absolute; inset:0; display:none; padding:54px 52px 82px; overflow:hidden; }
+    .slide.active { display:flex; align-items:center; justify-content:center; }
+    .sc { width:min(1160px,100%); max-height:calc(100vh - 150px); margin:0 auto; }
+    .slide:not(.cover):not(.daily):not(.encontro-slide) .sc { width:86%; transform:scale(1.14); transform-origin:center; }
+    .cover .sc { width:84%; transform:scale(1.24); transform-origin:center; }
+    .eyebrow { margin:0 0 7px; color:var(--si-deep); font-size:.72rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+    .sh { color:var(--paper); padding:15px 20px; border-radius:6px; margin-bottom:13px; }
+    .sh.si { background:linear-gradient(var(--si-deep),var(--si-deep)); }
+    .sh.dark { background:linear-gradient(var(--ink),var(--ink)); }
+    .st { margin:0 0 3px; font-size:1.75rem; line-height:1.16; font-weight:700; }
+    .ss { margin:0; font-size:.9rem; line-height:1.45; opacity:.92; }
+    .g2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+    .g3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .card { background:var(--paper); border:1px solid var(--line); border-left:5px solid var(--si); border-radius:6px; padding:13px 15px; box-shadow:var(--ds-sombra-1); min-width:0; display:flex; flex-direction:column; }
+    .card.dark { border-left-color:var(--ink); }
+    .card.grn { border-left-color:var(--accent); }
+    .card h3 { margin:0 0 5px; font-size:.96rem; line-height:1.3; }
+    .slide a { color:var(--ink); text-decoration:underline; text-decoration-color:color-mix(in srgb,var(--si) 70%,var(--ink)); text-underline-offset:3px; }
+    .card h3 a { color:var(--ink); text-decoration:underline; text-decoration-color:color-mix(in srgb,var(--si) 70%,var(--ink)); text-underline-offset:3px; }
+    .card p { margin:0; color:color-mix(in srgb,var(--ink) 78%,var(--paper)); font-size:.79rem; line-height:1.46; }
+    .label { align-self:flex-start; display:inline-block; margin-bottom:7px; padding:3px 8px; border-radius:4px; background:var(--soft-si); color:var(--si-deep); font-size:.64rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .label.dark { background:var(--soft-ink); color:var(--ink); }
+    .label.grn { background:var(--soft-accent); color:color-mix(in srgb,var(--accent) 55%,var(--ink)); }
+    .ss-meta { margin-top:auto; padding-top:8px; display:flex; flex-wrap:wrap; gap:6px; }
+    .ss-src { font-family:'JetBrains Mono',monospace; font-size:.62rem; color:color-mix(in srgb,var(--ink) 60%,var(--paper)); }
+    .callout { margin-top:11px; padding:10px 14px; border-radius:6px; background:var(--soft-si); border:1px solid color-mix(in srgb,var(--si) 50%,var(--paper)); font-size:.8rem; line-height:1.45; }
+    .callout.dark { background:var(--soft-ink); border-color:color-mix(in srgb,var(--ink) 22%,var(--paper)); }
+    .agenda { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+    .agenda article { min-height:104px; padding:11px; background:var(--paper); border-radius:6px; border-top:4px solid var(--si); box-shadow:var(--ds-sombra-1); }
+    .agenda article:nth-child(even) { border-top-color:var(--ink); }
+    .agenda b { display:block; font-size:1.15rem; line-height:1; margin-bottom:7px; color:var(--si-deep); }
+    .agenda strong { display:block; font-size:.74rem; line-height:1.3; }
+    .agenda span { display:block; margin-top:5px; font-size:.64rem; line-height:1.3; color:color-mix(in srgb,var(--ink) 68%,var(--paper)); }
+    .cover { background:linear-gradient(var(--ink),var(--ink)); color:var(--paper); }
+    .cover-badge { display:inline-block; margin-bottom:15px; padding:5px 12px; border:1px solid color-mix(in srgb,var(--paper) 40%,transparent); border-radius:4px; background:color-mix(in srgb,var(--paper) 12%,transparent); font-size:.72rem; font-weight:700; }
+    .cover h1 { margin:0; font-size:3.05rem; line-height:1.08; letter-spacing:-.035em; }
+    .cover .lead { margin:15px 0 22px; max-width:820px; font-size:1.08rem; line-height:1.55; color:color-mix(in srgb,var(--paper) 90%,var(--si)); }
+    .cover-tags { display:flex; flex-wrap:wrap; gap:7px; }
+    .cover-tags span { padding:6px 10px; border-radius:6px; background:color-mix(in srgb,var(--paper) 13%,transparent); border:1px solid color-mix(in srgb,var(--paper) 28%,transparent); font-size:.68rem; font-weight:700; }
+    .agenda-6 { grid-template-columns:repeat(6,minmax(0,1fr)); }
+    .tbl { width:100%; border-collapse:separate; border-spacing:0; background:var(--paper); border:1px solid var(--line); border-radius:6px; overflow:hidden; box-shadow:var(--ds-sombra-1); font-size:.76rem; line-height:1.4; }
+    .tbl th { background:var(--ink); color:var(--paper); text-align:left; padding:8px 11px; font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; }
+    .tbl td { padding:7px 11px; border-top:1px solid var(--line); vertical-align:top; color:color-mix(in srgb,var(--ink) 86%,var(--paper)); }
+    .tbl tbody tr:nth-child(even) td { background:color-mix(in srgb,var(--soft-ink) 60%,var(--paper)); }
+    .tbl-sm { font-size:.7rem; }
+    .tbl code, .card code, .flow code { font-family:'JetBrains Mono',monospace; font-size:.9em; color:var(--si-deep); }
+    .vp { display:inline-block; padding:2px 8px; border-radius:4px; font-size:.64rem; font-weight:700; letter-spacing:.04em; white-space:nowrap; color:var(--paper); }
+    .vp-e { background:var(--ink); }
+    .vp-i { background:var(--si-deep); }
+    .vp-c { background:color-mix(in srgb,var(--inteli-coral) 72%,var(--ink)); }
+    .vp-n { background:color-mix(in srgb,var(--inteli-dark-gray) 40%,var(--ink)); }
+    .vp-t { background:var(--paper); color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink); }
+    .g2-wide { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); align-items:stretch; }
+    .g2-gate { grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); }
+    .stack { display:flex; flex-direction:column; gap:10px; }
+    .stack > * { flex:none; height:auto; }
+    .stack > .card:last-child { flex:1 0 auto; }
+    .flow { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+    .flow article { position:relative; padding:12px; background:var(--paper); border:1px solid var(--line); border-radius:6px; box-shadow:var(--ds-sombra-1); }
+    .flow article + article::before { content:''; position:absolute; left:-10px; top:50%; width:10px; height:2px; background:var(--si-deep); }
+    .flow strong { display:block; margin:8px 0 4px; font-size:.84rem; }
+    .flow p { margin:0; font-size:.74rem; line-height:1.4; color:color-mix(in srgb,var(--ink) 78%,var(--paper)); }
+    .steps { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:9px; }
+    .steps article { padding:11px; background:var(--paper); border-radius:6px; border-top:4px solid var(--si); box-shadow:var(--ds-sombra-1); }
+    .steps article:nth-child(even) { border-top-color:var(--ink); }
+    .steps b { display:block; font-size:1.1rem; color:var(--si-deep); margin-bottom:5px; }
+    .steps strong { display:block; font-size:.8rem; margin-bottom:4px; }
+    .steps p { margin:0; font-size:.72rem; line-height:1.4; color:color-mix(in srgb,var(--ink) 75%,var(--paper)); }
+    .code-mini { margin-top:8px; border-radius:6px; background:var(--ink); color:var(--paper); overflow:hidden; }
+    .code-mini .code-cap { display:block; padding:5px 11px; font-size:.62rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; background:color-mix(in srgb,var(--ink) 80%,var(--si)); }
+    .code-mini pre { margin:0; padding:8px 11px; font-family:'JetBrains Mono',monospace; font-size:.7rem; line-height:1.45; white-space:pre; }
+    .slide > .sc > .code-mini { margin-top:11px; }
+    .uml { display:block; width:100%; height:auto; background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:8px; }
+    .uml text { font-family:'Inter',sans-serif; font-size:12px; fill:var(--ink); }
+    .uml .t-b { font-weight:700; font-size:13px; }
+    .uml .t-s { font-size:11px; fill:color-mix(in srgb,var(--ink) 72%,var(--paper)); }
+    .uml .ln { stroke:var(--ink); stroke-width:1.5; fill:none; }
+    .uml .ln-d { stroke:color-mix(in srgb,var(--ink) 60%,var(--paper)); stroke-width:1.2; stroke-dasharray:5 4; fill:none; }
+    .uml .bx { fill:var(--soft-ink); stroke:var(--ink); stroke-width:1.5; }
+    .uml .bx-si { fill:var(--soft-si); stroke:var(--si-deep); stroke-width:1.5; }
+    .uml .bx-p { fill:var(--paper); stroke:var(--ink); stroke-width:1.5; }
+    .uml .hd { fill:color-mix(in srgb,var(--ink) 60%,var(--paper)); }
+    .uml .hd-o { fill:none; stroke:color-mix(in srgb,var(--ink) 60%,var(--paper)); stroke-width:1.1; }
+    .uml .hd-i { fill:var(--ink); }
+    .uml .lb { paint-order:stroke; stroke:var(--paper); stroke-width:4px; stroke-linejoin:round; }
+    code, pre { font-variant-ligatures:none; }
+    .material-link { background:var(--si-deep)!important; color:var(--paper)!important; }
+    .slide-footer { position:fixed; left:0; right:0; bottom:0; height:60px; z-index:100; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 22px; background:color-mix(in srgb,var(--paper) 97%,transparent); border-top:1px solid var(--line); box-shadow:var(--ds-sombra-1); }
+    .footer-links, .nav-wrapper { display:flex; align-items:center; gap:9px; }
+    .back-home { padding:8px 13px; border-radius:6px; background:var(--soft-ink); color:var(--ink); text-decoration:none; font-size:.77rem; font-weight:700; }
+    .nav-btn, .fullscreen-btn { padding:8px 13px; border:0; border-radius:6px; background:var(--ink); color:var(--paper); font:800 .77rem 'Inter',sans-serif; cursor:pointer; }
+    .nav-btn:disabled { background:var(--muted); cursor:default; }
+    .fullscreen-btn { background:var(--soft-ink); color:var(--ink); }
+    .slide-counter { min-width:68px; text-align:center; font-size:.78rem; font-weight:700; }
+    @media (min-width:1600px) and (min-height:900px) {
+      .slide { padding:76px 76px 100px; }
+      .sc { width:min(1500px,100%); max-height:calc(100vh - 190px); }
+      .slide:not(.cover):not(.daily):not(.encontro-slide) .sc { width:66%; transform:scale(1.43); }
+      .cover .sc { width:74%; transform:scale(1.22); }
+      .st { font-size:2.25rem; }
+      .ss { font-size:1.12rem; }
+      .card { padding:19px 21px; }
+      .card h3 { font-size:1.2rem; }
+      .card p { font-size:.98rem; }
+      .label { font-size:.78rem; }
+      .ss-src { font-size:.76rem; }
+      .callout { font-size:1rem; padding:14px 18px; }
+      .agenda article { min-height:140px; padding:15px; }
+      .agenda b { font-size:1.5rem; }
+      .agenda strong { font-size:.92rem; }
+      .agenda span { font-size:.82rem; }
+      .cover h1 { font-size:4rem; }
+      .cover .lead { font-size:1.4rem; }
+      .cover-badge, .cover-tags span { font-size:.9rem; }
+      .tbl { font-size:.94rem; }
+      .tbl th { font-size:.8rem; padding:11px 14px; }
+      .tbl td { padding:10px 14px; }
+      .tbl-sm { font-size:.86rem; }
+      .vp { font-size:.78rem; }
+      .flow p, .steps p { font-size:.9rem; }
+      .flow strong, .steps strong { font-size:1rem; }
+      .code-mini pre { font-size:.86rem; }
+      .g2-gate .code-mini pre { font-size:.8rem; }
     }
-
-    .slide-container {
-      width: 100vw;
-      height: 100vh;
-      position: relative;
-      overflow: hidden;
+    @media (max-height:800px) {
+      .slide.encontro-slide { padding-top:16px; padding-bottom:70px; }
+      .slide.encontro-slide .sc { max-height:none; }
     }
-
-    .slide {
-      width: 100%;
-      height: 100%;
-      display: none;
-      padding: 60px;
-      box-sizing: border-box;
-      position: absolute;
+    @media (max-width:900px) {
+      .slide { padding-left:24px; padding-right:24px; }
+      .g2, .g3 { grid-template-columns:1fr; }
+      .agenda, .agenda-6, .flow, .steps { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .g2-wide, .g2-gate { grid-template-columns:1fr; }
     }
-
-    .slide.active {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      animation: slideIn 0.5s ease-in-out;
-    }
-
-    @keyframes slideIn {
-      from {
-        opacity: 0;
-        transform: translateX(50px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateX(0);
-      }
-    }
-
-    .slide-header {
-      background: linear-gradient(var(--inteli-purple),var(--inteli-purple));
-      color: white;
-      padding: 20px;
-      border-radius: 6px;
-      margin-bottom: 30px;
-    }
-
-    .slide-title {
-      font-size: 2.5rem;
-      font-weight: bold;
-      margin-bottom: 10px;
-    }
-
-    .slide-subtitle {
-      font-size: 1.2rem;
-      opacity: 0.9;
-    }
-
-    .slide-content {
-      flex: 1;
-      overflow-y: auto;
-      max-width: 1100px;
-      margin: 0 auto;
-      width: 100%;
-    }
-
-    .slide-content h2 {
-      color: var(--inteli-purple);
-      margin-bottom: 20px;
-    }
-
-    .slide-content p,
-    .slide-content li {
-      font-size: 1.35rem;
-      line-height: 1.8;
-    }
-
-    .two-columns {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 24px;
-    }
-
-    .column {
-      background: #f3f5f5;
-      border: 1px solid #e6eaeb;
-      border-radius: 6px;
-      padding: 20px;
-      box-shadow: var(--ds-sombra-1);
-    }
-
-    .code-block {
-      background: #f3f5f5;
-      border-left: 5px solid var(--inteli-purple);
-      padding: 18px;
-      border-radius: 6px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 1rem;
-      box-shadow: var(--ds-sombra-1);
-      white-space: pre-wrap;
-      overflow-x: auto;
-      /* Ensure code blocks don't overflow */
-      max-width: 100%;
-    }
-
-    .slide-footer {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: white;
-      border-top: 1px solid #e6eaeb;
-      padding: 12px 40px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: var(--ds-sombra-1);
-      z-index: 100;
-    }
-
-    .back-home {
-      color: var(--inteli-purple);
-      text-decoration: none;
-      font-weight: 600;
-      transition: 0.2s;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 8px 16px;
-      border-radius: 6px;
-      background: #f3f5f5;
-    }
-
-    .back-home:hover {
-      background: var(--inteli-purple);
-      color: white;
-    }
-
-    .nav-wrapper {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      background: #f3f5f5;
-      padding: 8px 20px;
-      border-radius: 6px;
-    }
-
-    .nav-buttons button {
-      background: var(--inteli-purple);
-      color: white;
-      border: none;
-      padding: 8px 20px;
-      border-radius: 6px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .nav-buttons button:hover:not(:disabled) {
-      background: var(--inteli-blue);
-      transform: translateY(-1px);
-    }
-
-    .nav-buttons button:disabled {
-      background: #caced6;
-      cursor: not-allowed;
-    }
-
-    .slide-counter {
-      font-weight: 600;
-      color: var(--inteli-purple);
-      min-width: 80px;
-      text-align: center;
-    }
-
-    .fullscreen-btn {
-      background: #f3f5f5;
-      border: none;
-      color: var(--inteli-purple);
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1.2rem;
-      transition: all 0.2s;
-      margin-left: 10px;
-    }
-
-    .fullscreen-btn:hover {
-      background: var(--inteli-purple);
-      color: white;
-      transform: scale(1);
-    }
-
-    /* Cover Slide Specifics */
-    .cover-slide {
-      background-image: url('https://www.inteli.edu.br/wp-content/uploads/2025/08/Graduacao.jpg');
-      background-size: cover;
-      background-position: center;
-      position: relative;
-      align-items: center;
-      /* Override default flex-start */
-    }
-
-    .cover-slide::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: linear-gradient(135deg, rgba(46, 38, 64, 0.9), rgba(137, 206, 165, 0.9));
-      z-index: 1;
-    }
-
-    .glass-card {
-      position: relative;
-      z-index: 2;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(16px);
-      padding: 60px;
-      border-radius: 6px;
-      text-align: center;
-      max-width: 900px;
-      width: 90%;
-      box-shadow: var(--ds-sombra-2);
-    }
-
-    .cover-logo {
-      height: 50px;
-      margin-bottom: 25px;
-    }
-
-    .glass-card .slide-title {
-      color: var(--inteli-purple);
-      font-size: 2.8rem;
-      margin-bottom: 15px;
-    }
-
-    .glass-card .slide-subtitle {
-      color: var(--inteli-blue);
-      font-size: 1.3rem;
-      font-weight: 600;
-      margin-bottom: 10px;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-    }
-
-    .glass-card .meta-info {
-      color: #777283;
-      font-size: 1.1rem;
-      margin-top: 30px;
-    }
-
-    .topics-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 15px;
-      margin-top: 30px;
-    }
-
-    .topic-tag {
-      background: linear-gradient(var(--inteli-purple),var(--inteli-purple));
-      color: white;
-      padding: 10px 15px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      font-weight: 500;
-    }
-
-    /* SVG Diagram Styles */
-    .svg-diagram {
-      width: 100%;
-      max-width: 900px;
-      margin: 20px auto 0 auto;
-      display: block;
-      background: #ffffff;
-      border: 1px solid #e6eaeb;
-      border-radius: 6px;
-      box-shadow: var(--ds-sombra-1);
-    }
-
-    .svg-box {
-      fill: #ffffff;
-      stroke: #2e2640;
-      stroke-width: 2;
-      rx: 10;
-    }
-
-    .svg-accent {
-      fill: #89cea5;
-    }
-
-    /* Changed to match .svg-accent style rules if needed */
-    .svg-label {
-      font-family: 'Inter', sans-serif;
-      fill: #2e2640;
-      font-weight: 600;
-    }
-
-    .svg-subtle {
-      fill: #777283;
-      font-size: 12px;
-      font-family: 'Inter', sans-serif;
-    }
-
-    .svg-line {
-      stroke: #2e2640;
-      stroke-width: 2;
-    }
-
-    .svg-dash {
-      stroke-dasharray: 6 4;
-    }
-
-    /* Warnings */
-    .warning-box {
-      background: #f3f5f5;
-      border-left: 5px solid #ff4545;
-      padding: 20px;
-      border-radius: 6px;
-      margin-bottom: 20px;
-      color: #d53f44;
-    }
-
-    .warning-title {
-      font-weight: bold;
-      font-size: 1.2rem;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .success-box {
-      background: #edf8f2;
-      border-left: 5px solid #2f8f78;
-      padding: 20px;
-      border-radius: 6px;
-      margin-bottom: 20px;
-      color: #267562;
-    }
-
-    .success-title {
-      font-weight: bold;
-      font-size: 1.2rem;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .info-box {
-      background: #f3f5f5;
-      border-left: 5px solid #2e2640;
-      padding: 18px;
-      border-radius: 6px;
-      margin-top: 16px;
-      color: #2e2640;
-    }
-
-    .info-title {
-      font-weight: bold;
-      font-size: 1.1rem;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .autoestudos-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .autoestudos-card {
-      background: linear-gradient(#ffffff,#ffffff);
-      border: 1px solid #e6eaeb;
-      border-radius: 6px;
-      padding: 20px;
-      box-shadow: var(--ds-sombra-2);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-height: 190px;
-      text-decoration: none;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      cursor: pointer;
-    }
-
-    .autoestudos-card:hover {
-      transform: translateY(-1px);
-      box-shadow: var(--ds-sombra-2);
-      border-color: var(--inteli-blue);
-    }
-
-    .autoestudos-card::after {
-      content: "Acessar →";
-      margin-top: auto;
-      align-self: flex-start;
-      font-weight: 600;
-      color: var(--inteli-purple);
-      background: rgba(46, 38, 64, 0.06);
-      padding: 6px 12px;
-      border-radius: 4px;
-      font-size: 0.95rem;
-    }
-
-    .autoestudos-title {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--inteli-purple);
-      margin: 0;
-    }
-
-    .autoestudos-meta {
-      font-size: 1rem;
-      color: #777283;
-      margin: 0;
-    }
-
-    @media (max-width: 980px) {
-      .autoestudos-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 640px) {
-      .autoestudos-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  
-    .slide-footer { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.97); border-top: 1px solid #dbdfe3; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--ds-sombra-1); z-index: 100; gap: 12px; }
-    .footer-links { display: flex; gap: 10px; }
-    .back-home { color: var(--inteli-purple); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 6px; background: #f3f5f5; }
-    .back-home.material { background: #2f8f78 !important; color: white !important; }
-    .back-home.material:hover { background: #267562 !important; color: white !important; }
-    .back-home:hover { filter: brightness(0.97); color: inherit; }
-    .nav-wrapper { display: flex; align-items: center; gap: 14px; background: #f3f5f5; padding: 7px 18px; border-radius: 6px; }
-    .nav-buttons button { font-weight: 700; }
-    .fullscreen-btn { background: #f3f5f5; border: none; font-size: 1.1rem; cursor: pointer; padding: 8px 12px; border-radius: 6px; }
-
-  
-    /* Layout terminal: o que a camada .tm-deck de css/inteli-ds.css não cobre neste deck */
-    .tm-deck .slide-header { background:none !important; color:var(--ds-texto-forte) !important; padding-left:0; padding-right:0; border-bottom:1px solid var(--ds-texto-forte); }
-    .tm-deck .slide-header * { color:var(--ds-texto-forte) !important; opacity:1 !important; }
-    .tm-deck .slide-title { font-family:var(--ds-fonte-mono); font-weight:600; letter-spacing:-.02em; color:var(--ds-texto-forte); }
-    .tm-deck .slide-subtitle { color:var(--ds-texto) !important; opacity:1 !important; }
-    .tm-deck .slide-header .slide-subtitle, .tm-deck .slide-header .slide-subtitle * { color:var(--ds-texto) !important; }
-    .tm-deck .slide-content h2, .tm-deck .slide-content h3 { color:var(--ds-texto-forte); }
-    .tm-deck .cover-slide { background:var(--ds-fundo) !important; }
-    .tm-deck .cover-slide::before { display:none !important; }
-    .tm-deck .glass-card { background:var(--ds-fundo) !important; border:1px solid var(--ds-texto-forte); backdrop-filter:none; }
-    .tm-deck .glass-card .slide-title { font-family:var(--ds-fonte-mono); font-weight:500; letter-spacing:-.03em; color:var(--ds-texto-forte) !important; }
-    .tm-deck .glass-card .slide-subtitle { display:flex; justify-content:center; align-items:center; gap:8px; font-family:var(--ds-fonte-mono); font-weight:500; letter-spacing:.06em; color:var(--ds-texto-suave) !important; }
-    .tm-deck .glass-card .slide-subtitle::before { content:""; width:8px; height:8px; flex:none; background:var(--ds-curso); }
-    .tm-deck .glass-card .meta-info { font-family:var(--ds-fonte-mono); color:var(--ds-texto-suave); }
-    .tm-deck .topic-tag { background:none !important; border:1px solid var(--ds-borda-forte); color:var(--ds-texto-forte) !important; font-family:var(--ds-fonte-mono); font-weight:500; }
-    .tm-deck .code-content, .tm-deck .code-block { border:1px solid var(--ds-texto-forte) !important; }
-    .tm-deck .slide-content p a { color:var(--ds-texto-forte); }
-    .tm-deck .slide-content :not(pre):not(.code-content):not(.code-block) > code { background:var(--ds-fundo-fraco); color:var(--ds-texto-forte); }
-    .tm-deck .nav-wrapper { background:var(--ds-fundo) !important; outline:1px solid var(--ds-borda-forte); outline-offset:-1px; }
-    .tm-deck .nav-buttons button { background:var(--ds-texto-forte) !important; color:var(--ds-texto-inverso) !important; border:0 !important; font-family:var(--ds-fonte-mono); font-weight:500; line-height:1.2; transform:none !important; }
-    .tm-deck .nav-buttons button:disabled { background:var(--ds-fundo) !important; color:var(--ds-texto-fraco) !important; outline:1px solid var(--ds-borda); outline-offset:-1px; }
-    .tm-deck .back-home { line-height:1.2; }
-    .tm-deck .slide a:not([style]):not([class]) { color:var(--ds-texto-forte); text-decoration-color:var(--ds-borda-forte); text-underline-offset:3px; }
-    .tm-deck .slide { padding-bottom:76px; }
-    .tm-deck .info-card { background:var(--ds-fundo) !important; border:1px solid var(--ds-borda-forte) !important; }
-    .tm-deck .info-card h3, .tm-deck .info-card h4 { color:var(--ds-texto-forte) !important; }
-    .tm-deck .warning-box { background:var(--ds-fundo-fraco) !important; border:1px solid var(--ds-borda) !important; border-left:2px solid var(--inteli-coral) !important; }
-    .tm-deck .success-box { background:var(--ds-fundo-fraco) !important; border:1px solid var(--ds-borda) !important; border-left:2px solid var(--ds-texto-forte) !important; }
-    .tm-deck .autoestudos-card { background:var(--ds-fundo) !important; border:1px solid var(--ds-borda-forte) !important; }
-    .tm-deck .slide th { background:var(--ds-fundo) !important; color:var(--ds-texto-forte) !important; font-family:var(--ds-fonte-mono); font-weight:600; border-bottom:2px solid var(--ds-texto-forte) !important; }
-    .tm-deck .slide thead tr { background:var(--ds-fundo) !important; }
   </style>
+  <script type="module">
+    import { animate, stagger } from 'https://cdn.jsdelivr.net/npm/animejs@4/+esm';
+    window.__anime = { animate, stagger };
+    window.dispatchEvent(new CustomEvent('anime-ready'));
+  </script>
 
 <!-- semana:css:start -->
 <link rel="stylesheet" href="../../../css/semana-ano.css">
@@ -509,935 +174,494 @@
 <!-- encontro:css:end -->
 <!-- ds:css -->
 <link rel="stylesheet" href="../../../css/inteli-ds.css">
-
 </head>
-
 <body class="tm-deck ds-curso-si">
-  <div class="slide-container">
 
-    <!-- Cover Slide -->
-    <div class="slide active cover-slide">
-      <div class="glass-card">
-        <img
-          src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1769427095/9c2796bb-d4da-4f4e-846a-d38d547249ee_pwwh3l.png"
-          alt="Inteli Logo" class="cover-logo">
-        <div class="slide-subtitle">Aula 3 • Projeto 9 • Sistemas de Informação</div>
-        <div class="slide-title">SQL Avançado e Segurança</div>
-        <p style="color: #777283; font-size: 1.2rem; margin: 20px 0;">
-          Estrutura SQL, Transações ACID, Performance e Segurança com Dapper.
-        </p>
-        <div class="topics-grid">
-          <span class="topic-tag">💾 SQL DDL/DML</span>
-          <span class="topic-tag">⚡ Performance</span>
-          <span class="topic-tag">🔒 Segurança</span>
-          <span class="topic-tag">🔌 Dapper (.NET)</span>
-        </div>
-        <div class="meta-info">
-          <strong>Prof. Afonso Brandão</strong> • 2 horas • Fevereiro 2025
-        </div>
+<div class="slide-container">
+
+  <!-- ====== SLIDE 1: CAPA ====== -->
+  <section class="slide cover active">
+    <div class="sc">
+      <span class="cover-badge">Módulo 9 · Sistemas de Informação · Aula 3 · Semana 2</span>
+      <p class="eyebrow" style="color:var(--paper)">Exposição e prática guiada · Prof. Afonso Brandão</p>
+      <h1>Modelagem do Banco de Dados</h1>
+      <p class="lead">O modelo de dados registra o que o sistema precisa guardar para atender aos requisitos. A aula percorre a modelagem conceitual, o SQL e sua execução, o acesso seguro com Dapper e o NoSQL por agregados, e conduz, com o método DAIA-E, a descrição da visão de informação e a assinatura da linha de base 2.</p>
+      <div class="cover-tags"><span>Modelo conceitual</span><span>SQL e ACID</span><span>Índices e plano</span><span>Injeção de SQL</span><span>Dapper</span><span>NoSQL por agregados</span><span>SP2 · Visão de informação</span></div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 2: OBJETIVO E ESTRUTURA ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Objetivo e estrutura do encontro</div><p class="ss">Ao final do encontro, o estudante deve ser capaz de derivar dos requisitos o modelo conceitual de dados do dashboard, explicar como o banco executa e protege uma consulta e descrever com o assistente a visão de informação da SP2, conferindo o resultado com <code>daia gate SP2</code> antes da assinatura da linha de base 2.</p></header>
+      <div class="agenda reveal" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <article style="min-height:0"><b>1</b><strong>Abertura e a aula no método</strong><span>5 min</span></article>
+        <article style="min-height:0"><b>2</b><strong>Do requisito ao dado e modelagem corporativa</strong><span>15 min</span></article>
+        <article style="min-height:0"><b>3</b><strong>Execução da consulta, DDL e DML</strong><span>15 min</span></article>
+        <article style="min-height:0"><b>4</b><strong>Índices, views, triggers e transações</strong><span>10 min</span></article>
+        <article style="min-height:0"><b>5</b><strong>Injeção de SQL, parâmetros e Dapper</strong><span>15 min</span></article>
+        <article style="min-height:0"><b>6</b><strong>NoSQL por agregados e <code>$jsonSchema</code></strong><span>15 min</span></article>
+        <article style="min-height:0"><b>7</b><strong>Passo a passo da visão de informação</strong><span>30 min</span></article>
+        <article style="min-height:0"><b>8</b><strong>Apresentação dos grupos e entregável</strong><span>15 min</span></article>
+      </div>
+      <div class="callout dark reveal">A sigla SP indica uma sprint do método DAIA-E, que delimita um escopo de trabalho. A Sprint 1 do calendário do módulo é o período que termina na entrega apresentada hoje.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 3: A AULA NO MÉTODO ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">A Aula 3 no método DAIA-E</div><p class="ss">A Aula 2 terminou com requisitos e cenários de qualidade aprovados pelo gate da SP2. Falta à SP2 a visão de informação, que diz o que os dados significam, e a assinatura que a transforma em linha de base.</p></header>
+      <div class="flow reveal">
+        <article><span class="label dark">Linha de base 1</span><strong>Negócio</strong><p>Processo, atividades e personas assinados na Aula 2.</p></article>
+        <article><span class="label">SP2</span><strong>Requisitos e cenários</strong><p>O que o sistema faz e com que qualidade, com origem no negócio.</p></article>
+        <article><span class="label">SP2</span><strong>Visão de informação</strong><p>Entidades, atributos e relações que os requisitos exigem, sem tecnologia.</p></article>
+        <article><span class="label dark">Linha de base 2</span><strong>Assinatura</strong><p>Uma pessoa do grupo aprova requisitos, cenários e modelo de informação.</p></article>
+        <article><span class="label grn">SP3</span><strong>Esquema e tecnologia</strong><p>Chaves, restrições, índices e a escolha do banco, com alternativa registrada.</p></article>
+      </div>
+      <div class="callout reveal">No catálogo do método, a visão de informação abre na SP2 e se completa na SP3. Por isso o modelo conceitual é assinado hoje, enquanto o esquema físico e a escolha entre banco relacional e de documentos ficam para a SP3, que começa na Aula 4. Os fundamentos de SQL e de NoSQL desta aula preparam essa decisão.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 4: NÍVEIS DE MODELAGEM ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Do requisito ao dado: quatro níveis de modelagem</div><p class="ss">A modelagem corporativa mapeia os ativos de informação da organização antes de definir tabelas. As camadas do framework de Zachman ordenam esse trabalho do objetivo de negócio até o tipo de cada coluna.</p></header>
+      <table class="tbl reveal">
+        <thead><tr><th>Nível</th><th>Pergunta</th><th>Conteúdo</th><th>No método DAIA-E</th></tr></thead>
+        <tbody>
+          <tr><td>Contextual</td><td>Por que o dado existe?</td><td>Objetivos de negócio</td><td>Direcionadores e processo da SP1</td></tr>
+          <tr><td>Conceitual</td><td>O que o negócio reconhece?</td><td>Entidades de negócio, como a diferença entre cliente e lead</td><td>Visão de informação da SP2, descrita hoje</td></tr>
+          <tr><td>Lógico</td><td>Como o dado se estrutura?</td><td>Atributos, chaves e cardinalidades</td><td>Detalhamento da visão de informação na SP3</td></tr>
+          <tr><td>Físico</td><td>Onde e com que tipo?</td><td>DDL, chaves primárias, tipos e índices</td><td>SP3 para o esquema e SP4 para as migrações</td></tr>
+        </tbody>
+      </table>
+      <div class="g2 reveal" style="margin-top:11px">
+        <article class="card"><span class="label">Erro frequente</span><h3>Começar pelo nível físico</h3><p>Quem parte de tabelas e tipos cria silos de dados que não conversam entre áreas, porque cada tabela nasce de uma tela e nenhuma entidade foi acordada com o negócio.</p></article>
+        <article class="card dark"><span class="label dark">Regra do método</span><h3>Toda entidade tem origem</h3><p>O princípio de rastreabilidade exige que cada entidade derive de um requisito ou de um artefato de negócio. Uma entidade sem origem é uma invenção, e a revisão do grupo deve removê-la ou justificá-la.</p></article>
       </div>
     </div>
+  </section>
 
-    <!-- Slide 1b: Autoestudos -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">Autoestudos</div>
-        <div class="slide-subtitle">Materiais rápidos para fixar o conteúdo</div>
-      </div>
-      <div class="slide-content">
-        <div class="autoestudos-grid">
-          <a class="autoestudos-card" href="https://www.youtube.com/watch?v=dexYwp7OpiI" target="_blank" rel="noopener">
-            <h3 class="autoestudos-title">DevMedia</h3>
-            <p class="autoestudos-meta">5 minutos • Como conectar ao PostgreSQL no Entity Framework</p>
-          </a>
-          <a class="autoestudos-card"
-            href="https://medium.com/aspnetrun/build-catalog-microservice-using-asp-net-core-mongodb-and-docker-container-88b8fd4d5040"
-            target="_blank" rel="noopener">
-            <h3 class="autoestudos-title">Microservices Using ASP.NET Core</h3>
-            <p class="autoestudos-meta">MongoDB e Docker Container</p>
-          </a>
-          <a class="autoestudos-card" href="https://rsdjournal.org/rsd/article/download/17776/15626/221575"
-            target="_blank" rel="noopener">
-            <h3 class="autoestudos-title">Diagrama Entidade Relacionamento</h3>
-            <p class="autoestudos-meta">Aprofundamento com PDF acadêmico</p>
-          </a>
-          <a class="autoestudos-card"
-            href="https://repositorio.ufsc.br/bitstream/handle/123456789/192161/TCC%20Documento%20Final.pdf?sequence=1&isAllowed=y"
-            target="_blank" rel="noopener">
-            <h3 class="autoestudos-title">Modelagem Lógica Orientada a Agregados</h3>
-            <p class="autoestudos-meta">TCC: Mapeamento para SGBDs NoSQL</p>
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 1: Agenda -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">📋 Agenda da Aula</div>
-      </div>
-      <div class="slide-content">
-        <ul style="font-size: 1.35rem; line-height: 1.8;">
-          <li>Fundamentos de SQL: DDL, DML, DCL, TCL</li>
-          <li>Performance: Índices e Planos de Execução</li>
-          <li>Objetos de Banco: Views e Triggers</li>
-          <li>Transações ACID</li>
-          <li>Segurança: SQL Injection vs Parameterized Queries</li>
-          <li>Integração .NET com Dapper e melhores práticas</li>
-          <li>Mapeamento lógico orientado a agregados para NoSQL</li>
-          <li>Exercício prático e Desafio Final</li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- Slide 2: Como o SQL funciona -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🧪 Como o SQL funciona?</div>
-      </div>
-      <div class="slide-content">
-        <svg class="svg-diagram" viewBox="0 0 1100 280" role="img" aria-label="Fluxo de execução SQL com otimização">
-          <rect class="svg-box" x="40" y="70" width="160" height="70"></rect>
-          <text class="svg-label" x="120" y="113" text-anchor="middle">Cliente</text>
-
-          <rect class="svg-box" x="240" y="70" width="160" height="70"></rect>
-          <text class="svg-label" x="320" y="113" text-anchor="middle">Parser</text>
-          <text class="svg-subtle" x="320" y="132" text-anchor="middle">Árvore lógica</text>
-
-          <rect class="svg-box" x="440" y="55" width="200" height="100"></rect>
-          <rect class="svg-accent" x="440" y="55" width="200" height="34"></rect>
-          <text class="svg-label" x="540" y="79" text-anchor="middle" fill="#ffffff">Optimizer</text>
-          <text class="svg-subtle" x="540" y="108" text-anchor="middle">Estatísticas</text>
-          <text class="svg-subtle" x="540" y="126" text-anchor="middle">Custo / Plano</text>
-
-          <rect class="svg-box" x="680" y="70" width="160" height="70"></rect>
-          <text class="svg-label" x="760" y="113" text-anchor="middle">Executor</text>
-          <text class="svg-subtle" x="760" y="132" text-anchor="middle">I/O + CPU</text>
-
-          <rect class="svg-box" x="880" y="70" width="180" height="70"></rect>
-          <text class="svg-label" x="970" y="113" text-anchor="middle">Resultado</text>
-
-          <line class="svg-line" x1="200" y1="105" x2="240" y2="105"></line>
-          <line class="svg-line" x1="400" y1="105" x2="440" y2="105"></line>
-          <line class="svg-line" x1="640" y1="105" x2="680" y2="105"></line>
-          <line class="svg-line" x1="840" y1="105" x2="880" y2="105"></line>
-
-          <rect x="440" y="175" width="200" height="60" rx="10" fill="#f3f5f5" stroke="#caced6"></rect>
-          <text class="svg-subtle" x="540" y="200" text-anchor="middle">Plano físico:</text>
-          <text class="svg-subtle" x="540" y="218" text-anchor="middle">Index Scan • Hash Join</text>
+  <!-- ====== SLIDE 5: MODELO CONCEITUAL DO CASO ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Modelo conceitual do caso ilustrativo</div><p class="ss">No painel de metas, os quatro requisitos da SP2 exigem quatro entidades. O modelo conceitual nomeia cada uma, lista os atributos que o negócio reconhece e indica as relações, sem tipos nem chaves.</p></header>
+      <div class="g2 g2-wide reveal">
+        <svg class="uml" viewBox="0 0 640 262" role="img" aria-label="Modelo conceitual do painel de metas: uma Regiao tem zero ou mais Metas e zero ou mais Vendas, e um Usuario responde por uma ou mais Regioes.">
+          <rect class="bx-si" x="226" y="6" width="150" height="76"/><text class="t-b" x="301" y="25" text-anchor="middle">Regiao</text><path class="ln" d="M226,33 H376"/><text x="236" y="51">nome</text><text x="236" y="68">gerente responsável</text>
+          <rect class="bx" x="6" y="176" width="170" height="80"/><text class="t-b" x="91" y="195" text-anchor="middle">Meta</text><path class="ln" d="M6,203 H176"/><text x="16" y="221">semana</text><text x="16" y="238">valor previsto</text>
+          <rect class="bx" x="226" y="176" width="150" height="80"/><text class="t-b" x="301" y="195" text-anchor="middle">Venda</text><path class="ln" d="M226,203 H376"/><text x="236" y="221">data</text><text x="236" y="238">valor realizado</text>
+          <rect class="bx-p" x="484" y="6" width="150" height="92"/><text class="t-b" x="559" y="25" text-anchor="middle">Usuario</text><path class="ln" d="M484,33 H634"/><text x="494" y="51">nome</text><text x="494" y="68">e-mail</text><text x="494" y="85">perfil</text>
+          <path class="ln" d="M256,82 L120,176 M301,82 V176 M376,44 H484"/>
+          <text class="t-s" x="218" y="96">1</text><text class="t-s" x="146" y="170">0..*</text>
+          <text class="t-s" x="308" y="98">1</text><text class="t-s" x="308" y="168">0..*</text>
+          <text class="t-s" x="382" y="38">1..*</text><text class="t-s" x="478" y="38" text-anchor="end">1</text>
+          <text class="t-s" x="430" y="60" text-anchor="middle">responde por</text>
         </svg>
-        <p style="margin-top: 18px;">
-          O <strong>Optimizer</strong> decide o <strong>plano de execução</strong>. A <strong>engine</strong> (executor)
-          apenas executa o plano escolhido.
-        </p>
-        <div class="info-box">
-          <div class="info-title">🧠 O que é o Optimizer?</div>
-          <ul style="margin: 10px 0 0 18px;">
-            <li>Analisa a query e usa estatísticas do banco.</li>
-            <li>Compara alternativas (índices, ordem de joins, métodos de acesso).</li>
-            <li>Gera o plano físico mais barato (custo estimado).</li>
-          </ul>
+        <table class="tbl tbl-sm">
+          <thead><tr><th>Entidade</th><th>Origem</th></tr></thead>
+          <tbody>
+            <tr><td>Regiao</td><td><code>RF-regioes-abaixo-da-meta</code></td></tr>
+            <tr><td>Meta</td><td><code>RF-consolidado-semanal</code> e <code>BP-revisar-metas</code></td></tr>
+            <tr><td>Venda</td><td><code>RF-consolidado-semanal</code></td></tr>
+            <tr><td>Usuario</td><td><code>RNF-acesso-restrito</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout reveal">O modelo também registra as consultas que precisa atender: o consolidado semanal de realizado e previsto por região, medido pelo cenário <code>QS-carga-consolidado</code>, e a lista das regiões abaixo da meta na semana.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 6: BOUNDED CONTEXTS E DDD ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Contextos delimitados e DDD</div><p class="ss">A tentativa de manter um único modelo canônico para toda a organização costuma falhar, porque o mesmo termo tem significados diferentes em cada área. O DDD (Domain-Driven Design) modela o software a partir do domínio de negócio e torna esses limites explícitos.</p></header>
+      <div class="g3 reveal">
+        <article class="card"><span class="label">Bounded context</span><h3>O termo muda com o contexto</h3><p>Produto, em Vendas, tem preço, promoção e SKU. Em Logística, tem peso, dimensões e lote. Forçar uma unificação prematura acopla as duas áreas, e por isso cada contexto mantém o seu modelo.</p></article>
+        <article class="card dark"><span class="label dark">Integração</span><h3>Tradução entre modelos</h3><p>A camada anticorrupção (ACL) traduz o modelo de um sistema para o de outro. O modelo canônico continua útil em um caso específico, a troca de mensagens entre sistemas muito diferentes.</p></article>
+        <article class="card grn"><span class="label grn">Efeito no negócio</span><h3>Menos retrabalho</h3><p>Uma linguagem comum entre equipe técnica e negócio reduz as traduções erradas, e a organização por contextos permite que a mudança em uma área não quebre as outras.</p></article>
+      </div>
+      <div class="callout reveal">No projeto, a pergunta a fazer ao parceiro é se algum termo do dashboard, como cliente, meta ou venda, tem definições diferentes entre as áreas que vão consultar o painel. Cada divergência encontrada vira uma entrada do dicionário de dados.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 7: GOVERNANÇA ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Governança de dados e stewardship</div><p class="ss">Um indicador só é confiável quando alguém responde pelo significado do dado que o alimenta. A governança define quem é esse responsável, onde o significado fica registrado e como se reconstitui o caminho do dado.</p></header>
+      <div class="g3 reveal">
+        <article class="card"><span class="label">Data steward</span><h3>Responsável pelo dado</h3><p>Pessoa que responde pelo significado e pela qualidade do dado em um domínio.</p></article>
+        <article class="card"><span class="label">Data dictionary</span><h3>Glossário mantido</h3><p>Registro do que cada termo significa em cada área, como a definição de churn adotada pelo Marketing.</p></article>
+        <article class="card"><span class="label">Lineage</span><h3>Linhagem do dado</h3><p>Rastreabilidade de onde o dado veio e de quem o consome.</p></article>
+      </div>
+      <table class="tbl tbl-sm reveal" style="margin-top:11px">
+        <thead><tr><th>Padrão</th><th>Ideia central</th><th>Elementos</th></tr></thead>
+        <tbody>
+          <tr><td>Data Mesh</td><td>Descentralização da responsabilidade pelos dados</td><td>Dado como produto: cada equipe expõe seus dados como APIs ou datasets documentados. Governança federada: regras globais com execução local</td></tr>
+          <tr><td>Data Vault 2.0</td><td>Modelagem para data warehouses que mudam com frequência</td><td>Hubs guardam as chaves de negócio, imutáveis. Links guardam os relacionamentos. Satellites guardam os atributos descritivos e o histórico auditável</td></tr>
+        </tbody>
+      </table>
+      <div class="callout reveal">Churn é o percentual de clientes que deixam de usar o produto em um período, como um mês. A governança bem conduzida habilita a análise por autosserviço, porque quem consulta o painel sabe o que cada número significa.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 8: COMO O BANCO EXECUTA ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Como o banco executa uma consulta</div><p class="ss">O SQL é declarativo: a consulta diz o resultado desejado, e o banco decide como obtê-lo. Essa decisão cabe ao otimizador, o que explica por que índices e estatísticas mudam o tempo de resposta sem que a consulta mude.</p></header>
+      <svg class="uml reveal" viewBox="0 0 900 96" role="img" aria-label="Caminho de uma consulta: o cliente envia o SQL ao parser, que produz a árvore lógica; o otimizador usa estatísticas e custo para escolher o plano; o executor consome entrada, saída e processador; o resultado volta ao cliente.">
+        <defs><marker id="pp-ah" markerWidth="10" markerHeight="8" refX="9" refY="3" orient="auto"><path class="hd-i" d="M0,0 L0,6 L9,3 z"/></marker></defs>
+        <rect class="bx-p" x="6" y="18" width="140" height="60"/><text class="t-b" x="76" y="44" text-anchor="middle">Cliente</text><text class="t-s" x="76" y="62" text-anchor="middle">envia o SQL</text>
+        <rect class="bx" x="193" y="18" width="140" height="60"/><text class="t-b" x="263" y="44" text-anchor="middle">Parser</text><text class="t-s" x="263" y="62" text-anchor="middle">árvore lógica</text>
+        <rect class="bx-si" x="380" y="18" width="140" height="60"/><text class="t-b" x="450" y="44" text-anchor="middle">Otimizador</text><text class="t-s" x="450" y="62" text-anchor="middle">custo e plano</text>
+        <rect class="bx" x="567" y="18" width="140" height="60"/><text class="t-b" x="637" y="44" text-anchor="middle">Executor</text><text class="t-s" x="637" y="62" text-anchor="middle">E/S e processador</text>
+        <rect class="bx-p" x="754" y="18" width="140" height="60"/><text class="t-b" x="824" y="44" text-anchor="middle">Resultado</text><text class="t-s" x="824" y="62" text-anchor="middle">linhas devolvidas</text>
+        <path class="ln" d="M146,48 H191" marker-end="url(#pp-ah)"/><path class="ln" d="M333,48 H378" marker-end="url(#pp-ah)"/><path class="ln" d="M520,48 H565" marker-end="url(#pp-ah)"/><path class="ln" d="M707,48 H752" marker-end="url(#pp-ah)"/>
+      </svg>
+      <div class="steps reveal" style="grid-template-columns:repeat(5,minmax(0,1fr)); margin-top:11px">
+        <article><b>1</b><strong>Normalização</strong><p>A consulta recebida é reescrita em uma forma padrão.</p></article>
+        <article><b>2</b><strong>Plano lógico</strong><p>As operações são organizadas sem definir o modo de acesso.</p></article>
+        <article><b>3</b><strong>Alternativas</strong><p>O otimizador usa as estatísticas para comparar índices, ordem dos joins e métodos de acesso.</p></article>
+        <article><b>4</b><strong>Custo</strong><p>Cada alternativa recebe um custo estimado. Enquanto houver alternativa mais barata, o ciclo se repete.</p></article>
+        <article><b>5</b><strong>Execução</strong><p>O executor recebe o plano físico de menor custo, como um index scan seguido de hash join.</p></article>
+      </div>
+      <div class="callout reveal">O executor apenas cumpre o plano escolhido. Quando uma consulta fica lenta, a investigação começa pelo plano que o otimizador produziu, e a correção costuma estar em um índice ou em estatísticas desatualizadas.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 9: CATEGORIAS DO SQL ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Categorias do SQL</div><p class="ss">Os comandos do SQL se dividem em quatro categorias conforme o que alteram. A divisão ajuda a decidir quem pode executar cada comando e em que momento do projeto ele aparece.</p></header>
+      <table class="tbl reveal">
+        <thead><tr><th>Categoria</th><th>Função</th><th>Comandos</th><th>Onde aparece no projeto</th></tr></thead>
+        <tbody>
+          <tr><td>DDL, linguagem de definição</td><td>Cria e evolui a estrutura</td><td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code></td><td>Esquema descrito na SP3 e aplicado por migrações na SP4</td></tr>
+          <tr><td>DML, linguagem de manipulação</td><td>Consulta e altera os dados</td><td><code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td><td>Consultas do dashboard e carga dos dados</td></tr>
+          <tr><td>DCL, linguagem de controle</td><td>Concede e retira permissões</td><td><code>GRANT</code>, <code>REVOKE</code></td><td>Usuário de leitura do painel e políticas de acesso</td></tr>
+          <tr><td>TCL, linguagem de transação</td><td>Delimita unidades de trabalho</td><td><code>COMMIT</code>, <code>ROLLBACK</code></td><td>Operações que alteram mais de uma tabela</td></tr>
+        </tbody>
+      </table>
+      <div class="callout reveal">A separação entre DDL e DML orienta as permissões: a aplicação do dashboard recebe permissão de DML sobre as tabelas que consulta, e a DDL fica restrita às migrações.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 10: DDL ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">DDL: definição da estrutura</div><p class="ss">A DDL declara tabelas, colunas e restrições. As restrições colocam as regras de integridade no banco, de modo que nenhum caminho de escrita consiga gravar um dado inválido.</p></header>
+      <div class="g2 reveal">
+        <div class="code-mini"><span class="code-cap">Criar e alterar tabela</span><pre>/* Criar tabela */
+CREATE TABLE Medico (
+    Id   INT PRIMARY KEY,
+    Nome VARCHAR(100) NOT NULL,
+    CRM  VARCHAR(20) UNIQUE
+);
+
+/* Alterar estrutura */
+ALTER TABLE Medico
+    ADD Especialidade VARCHAR(50);</pre></div>
+        <div class="code-mini"><span class="code-cap">Integridade referencial e remoção</span><pre>/* Adicionar restrição */
+ALTER TABLE Consulta
+    ADD CONSTRAINT FK_Marcar
+    FOREIGN KEY (Id_Medico)
+    REFERENCES Medico(Id);
+
+/* Remover tabela */
+DROP TABLE Log_Temp;</pre></div>
+      </div>
+      <table class="tbl tbl-sm reveal" style="margin-top:11px">
+        <thead><tr><th>Restrição</th><th>O que garante</th></tr></thead>
+        <tbody>
+          <tr><td><code>PRIMARY KEY</code></td><td>Cada linha tem identificador único e não nulo</td></tr>
+          <tr><td><code>NOT NULL</code> e <code>UNIQUE</code></td><td>O nome é obrigatório, e dois médicos não compartilham o mesmo CRM</td></tr>
+          <tr><td><code>FOREIGN KEY</code></td><td>Toda consulta aponta para um médico existente</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 11: DML ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">DML: manipulação e consulta</div><p class="ss">A DML insere, altera, remove e consulta dados. Em um dashboard, quase toda a carga vem de consultas com junção e agregação, que resumem muitas linhas em poucos números.</p></header>
+      <div class="g2 reveal">
+        <div class="code-mini"><span class="code-cap">Inserir, alterar e remover</span><pre>INSERT INTO Medico (Id, Nome, CRM)
+VALUES (1, 'House', 'CRM-SP-123');
+
+UPDATE Medico
+SET Especialidade = 'Diagnóstico'
+WHERE Id = 1;
+
+DELETE FROM Medico
+WHERE Id = 1;</pre></div>
+        <div class="code-mini"><span class="code-cap">Consulta com junção e agregação</span><pre>SELECT M.Nome, COUNT(C.Id) AS Total
+FROM Medico M
+JOIN Consulta C ON M.Id = C.Id_Medico
+GROUP BY M.Nome
+HAVING COUNT(C.Id) &gt; 10
+ORDER BY Total DESC;</pre></div>
+      </div>
+      <div class="callout reveal">A consulta da direita conta as consultas de cada médico, mantém os que têm mais de dez e ordena do maior para o menor. O <code>WHERE</code> filtra linhas antes da agregação, e o <code>HAVING</code> filtra os grupos depois dela. Um <code>UPDATE</code> ou <code>DELETE</code> sem <code>WHERE</code> atinge a tabela inteira.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 12: ÍNDICES E PLANOS ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Desempenho: índices e plano de execução</div><p class="ss">O índice é uma estrutura auxiliar, em geral uma B-Tree ou uma tabela hash, que permite localizar linhas sem percorrer a tabela inteira. O ganho na leitura tem um custo na escrita, porque cada inserção e cada alteração precisam atualizar também o índice.</p></header>
+      <div class="g2 reveal">
+        <div class="code-mini"><span class="code-cap">Criar índice</span><pre>CREATE INDEX idx_medico_crm
+ON Medico (CRM);</pre></div>
+        <div class="code-mini"><span class="code-cap">Ver o plano escolhido</span><pre>EXPLAIN ANALYZE
+SELECT * FROM Medico
+WHERE CRM = '12345';</pre></div>
+      </div>
+      <table class="tbl tbl-sm reveal" style="margin-top:11px">
+        <thead><tr><th>Acesso</th><th>O que o banco faz</th><th>Quando ocorre</th></tr></thead>
+        <tbody>
+          <tr><td>Table scan</td><td>Lê todas as linhas da tabela e descarta as que não atendem ao filtro</td><td>Não há índice útil, ou a consulta devolve grande parte da tabela</td></tr>
+          <tr><td>Index seek</td><td>Desce pela estrutura do índice até as linhas procuradas</td><td>O filtro usa uma coluna indexada e seleciona poucas linhas</td></tr>
+        </tbody>
+      </table>
+      <div class="callout reveal">O comando <code>EXPLAIN ANALYZE</code> executa a consulta e mostra o plano com o tempo de cada etapa. No PostgreSQL, os dois acessos aparecem como <code>Seq Scan</code> e <code>Index Scan</code>. No projeto, os índices nascem das consultas que os cenários de desempenho medem, e cada um deve ser justificado por uma delas.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 13: VIEWS E TRIGGERS ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Objetos de apoio: views e triggers</div><p class="ss">Views e triggers guardam lógica dentro do banco. A view dá nome a uma consulta, e o trigger executa um comando quando um evento ocorre na tabela.</p></header>
+      <div class="g2 reveal">
+        <div class="code-mini"><span class="code-cap">View (o trecho omitido está marcado com ...)</span><pre>CREATE VIEW vw_ResumoMedico AS
+SELECT M.Nome, E.Nome AS Especialidade
+FROM Medico M
+JOIN Especialidade E ON ...</pre></div>
+        <div class="code-mini"><span class="code-cap">Trigger (o trecho omitido está marcado com ...)</span><pre>CREATE TRIGGER trg_Audit
+AFTER UPDATE ON Medico
+FOR EACH ROW
+INSERT INTO Log...</pre></div>
+      </div>
+      <table class="tbl tbl-sm reveal" style="margin-top:11px">
+        <thead><tr><th>Objeto</th><th>Uso</th><th>Custo</th></tr></thead>
+        <tbody>
+          <tr><td>View, tabela virtual</td><td>Simplifica consultas complexas e controla o acesso, ao expor só as colunas necessárias</td><td>A consulta por trás da view é executada a cada leitura</td></tr>
+          <tr><td>Trigger, gatilho</td><td>Executa lógica automática em eventos de <code>INSERT</code> e <code>UPDATE</code>, como o registro de auditoria</td><td>A lógica fica pouco visível para quem lê o código da aplicação e encarece cada escrita</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 14: ACID ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Transações e as propriedades ACID</div><p class="ss">A transação agrupa comandos que precisam valer juntos. Em bancos relacionais, as propriedades ACID sustentam a confiança em operações críticas, como pagamento, estoque e transferência.</p></header>
+      <div class="g2 g2-wide reveal">
+        <table class="tbl tbl-sm">
+          <thead><tr><th>Propriedade</th><th>Garantia</th></tr></thead>
+          <tbody>
+            <tr><td>Atomicidade</td><td>Todas as operações da transação acontecem juntas. Se uma falhar, nada é persistido</td></tr>
+            <tr><td>Consistência</td><td>As regras do negócio e as restrições do banco valem antes e depois da transação</td></tr>
+            <tr><td>Isolamento</td><td>Transações simultâneas não enxergam o estado intermediário umas das outras</td></tr>
+            <tr><td>Durabilidade</td><td>Depois do <code>COMMIT</code>, os dados permanecem mesmo com queda de energia ou falha do servidor</td></tr>
+          </tbody>
+        </table>
+        <div class="code-mini"><span class="code-cap">Transferência entre contas</span><pre>BEGIN TRANSACTION;
+
+UPDATE Conta SET Saldo = Saldo - 100
+WHERE Id = 1;
+
+UPDATE Conta SET Saldo = Saldo + 100
+WHERE Id = 2;
+
+COMMIT; -- ou ROLLBACK em caso de erro</pre></div>
+      </div>
+      <div class="callout reveal">Sem a transação, uma falha entre os dois comandos retiraria o valor da primeira conta sem creditá-lo na segunda. Os comandos de controle de acesso, <code>GRANT</code> e <code>REVOKE</code>, completam o quadro ao definir quem pode executar cada operação.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 15: DAPPER ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Dapper no acesso a dados em .NET</div><p class="ss">O Dapper é um micro-ORM (Object-Relational Mapper) para .NET. Ele executa o SQL escrito pelo desenvolvedor e mapeia cada linha do resultado para um objeto C#.</p></header>
+      <div class="g2 reveal">
+        <article class="card"><span class="label">Características</span><h3>SQL explícito e baixo custo</h3><p>O desempenho fica próximo do ADO.NET puro, o desenvolvedor mantém controle total sobre o SQL e o resultado do banco chega como objeto tipado. Essa combinação serve a dashboards, que dependem de consultas específicas e otimizadas.</p></article>
+        <div class="stack">
+          <div class="code-mini"><span class="code-cap">Terminal, na pasta do projeto de estudo</span><pre>dotnet add package Dapper
+dotnet add package Npgsql</pre></div>
+          <article class="card dark"><span class="label dark">Exemplo</span><h3>Repositório da aula</h3><p>O código dos exemplos está em <a href="https://github.com/afonsolelis/aula_dotnet_cars" target="_blank" rel="noopener">github.com/afonsolelis/aula_dotnet_cars</a>. O pacote <code>Npgsql</code> é o driver do PostgreSQL.</p></article>
         </div>
       </div>
+      <div class="callout reveal">Os exemplos de Dapper são estudados no repositório da aula. No repositório do grupo, o código de acesso a dados é código de produto, e o método só o admite depois da linha de base 3, na SP4.</div>
     </div>
+  </section>
 
-    <!-- Slide 5: Fluxograma do Optimizer -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🧭 Optimizer passo a passo</div>
-        <div class="slide-subtitle">Fluxograma do processo de otimização</div>
-      </div>
-      <div class="slide-content">
-        <svg class="svg-diagram" viewBox="0 0 1100 195" role="img" aria-label="Fluxograma horizontal do optimizer">
-          <!-- 1. Início -->
-          <circle cx="35" cy="50" r="20" fill="#ffffff" stroke="#2e2640" stroke-width="2"></circle>
-          <text class="svg-label" x="35" y="55" text-anchor="middle" font-size="13">Início</text>
-
-          <!-- 2. Query (input) -->
-          <polygon points="78,25 188,25 183,75 73,75" fill="#ffffff" stroke="#2e2640" stroke-width="2"></polygon>
-          <text class="svg-label" x="130" y="55" text-anchor="middle" font-size="13">Query (input)</text>
-
-          <!-- 3. Normaliza query -->
-          <rect class="svg-box" x="205" y="25" width="120" height="50"></rect>
-          <text class="svg-label" x="265" y="55" text-anchor="middle" font-size="13">Normaliza query</text>
-
-          <!-- 4. Plano lógico -->
-          <rect class="svg-box" x="345" y="25" width="115" height="50"></rect>
-          <text class="svg-label" x="402" y="55" text-anchor="middle" font-size="13">Plano lógico</text>
-
-          <!-- 5. Estatísticas + alternativas -->
-          <rect class="svg-box" x="480" y="20" width="160" height="60"></rect>
-          <text class="svg-label" x="560" y="45" text-anchor="middle" font-size="12">Estatísticas</text>
-          <text class="svg-label" x="560" y="62" text-anchor="middle" font-size="12">+ alternativas</text>
-
-          <!-- 6. Estimativa de custos -->
-          <rect class="svg-box" x="660" y="25" width="145" height="50"></rect>
-          <text class="svg-label" x="732" y="45" text-anchor="middle" font-size="12">Estimativa</text>
-          <text class="svg-label" x="732" y="62" text-anchor="middle" font-size="12">de custos</text>
-
-          <!-- 7. Menor custo? (decisão) -->
-          <polygon points="830,50 870,15 910,50 870,85" fill="#ffffff" stroke="#2e2640" stroke-width="2"></polygon>
-          <text class="svg-label" x="870" y="47" text-anchor="middle" font-size="11">Menor</text>
-          <text class="svg-label" x="870" y="60" text-anchor="middle" font-size="11">custo?</text>
-
-          <!-- 8. Executa (engine) -->
-          <rect class="svg-box" x="940" y="25" width="140" height="50"></rect>
-          <text class="svg-label" x="1010" y="55" text-anchor="middle" font-size="13">Executa (engine)</text>
-
-          <!-- 9. Refina alternativas (loop) -->
-          <rect class="svg-box" x="625" y="130" width="175" height="40"></rect>
-          <text class="svg-label" x="712" y="156" text-anchor="middle" font-size="13">Refina alternativas</text>
-
-          <!-- Linhas do fluxo principal (esquerda → direita) -->
-          <line class="svg-line" x1="55" y1="50" x2="76" y2="50"></line>
-          <line class="svg-line" x1="186" y1="50" x2="205" y2="50"></line>
-          <line class="svg-line" x1="325" y1="50" x2="345" y2="50"></line>
-          <line class="svg-line" x1="460" y1="50" x2="480" y2="50"></line>
-          <line class="svg-line" x1="640" y1="50" x2="660" y2="50"></line>
-          <line class="svg-line" x1="805" y1="50" x2="830" y2="50"></line>
-          <line class="svg-line" x1="910" y1="50" x2="940" y2="50"></line>
-
-          <!-- Linhas do loop "Não" -->
-          <line class="svg-line" x1="870" y1="85" x2="870" y2="150"></line>
-          <line class="svg-line" x1="870" y1="150" x2="800" y2="150"></line>
-          <line class="svg-line" x1="625" y1="150" x2="560" y2="150"></line>
-          <line class="svg-line" x1="560" y1="150" x2="560" y2="80"></line>
-
-          <!-- Labels Sim / Não -->
-          <text class="svg-subtle" x="918" y="42">Sim</text>
-          <text class="svg-subtle" x="880" y="108">Não</text>
-
-          <!-- Setas do fluxo principal -->
-          <polygon points="70,48 76,50 70,52" fill="#2e2640"></polygon>
-          <polygon points="199,48 205,50 199,52" fill="#2e2640"></polygon>
-          <polygon points="339,48 345,50 339,52" fill="#2e2640"></polygon>
-          <polygon points="474,48 480,50 474,52" fill="#2e2640"></polygon>
-          <polygon points="654,48 660,50 654,52" fill="#2e2640"></polygon>
-          <polygon points="824,48 830,50 824,52" fill="#2e2640"></polygon>
-          <polygon points="934,48 940,50 934,52" fill="#2e2640"></polygon>
-
-          <!-- Setas do loop -->
-          <polygon points="806,148 800,150 806,152" fill="#2e2640"></polygon>
-          <polygon points="558,86 560,80 562,86" fill="#2e2640"></polygon>
-        </svg>
-        <p style="margin-top: 16px;">
-          O optimizer testa caminhos possíveis e escolhe o plano com menor custo estimado. A engine só executa.
-        </p>
+  <!-- ====== SLIDE 16: SQL INJECTION ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Injeção de SQL por concatenação</div><p class="ss">A injeção de SQL ocorre quando a entrada do usuário é concatenada ao texto do comando. O banco recebe uma única string e não tem como separar o que era comando do que era dado.</p></header>
+      <div class="code-mini reveal"><span class="code-cap">Código vulnerável (C#)</span><pre>string sql = "SELECT * FROM Users WHERE Name = '" + userInput + "'";
+var user = connection.Query(sql);</pre></div>
+      <div class="code-mini reveal"><span class="code-cap">O que o banco executa quando a entrada é '; DROP TABLE Users; --</span><pre>SELECT * FROM Users WHERE Name = ''; DROP TABLE Users; --'</pre></div>
+      <div class="g2 reveal" style="margin-top:11px">
+        <article class="card"><span class="label">Mecanismo</span><h3>A aspa encerra o literal</h3><p>A aspa simples da entrada fecha o texto do nome, o ponto e vírgula inicia um segundo comando e os dois hífens transformam o restante em comentário.</p></article>
+        <article class="card dark"><span class="label dark">Consequência</span><h3>O atacante escolhe o comando</h3><p>Qualquer campo de formulário concatenado em SQL permite ler, alterar ou apagar dados com as permissões do usuário do banco usado pela aplicação.</p></article>
       </div>
     </div>
+  </section>
 
-    <!-- Slide 3: SQL Categories -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🧠 Categorias do SQL</div>
+  <!-- ====== SLIDE 17: PARAMETERIZED ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Consulta parametrizada</div><p class="ss">A consulta parametrizada envia o comando e os valores em separado. O banco trata cada valor como dado literal, que nunca é interpretado como comando.</p></header>
+      <div class="code-mini reveal"><span class="code-cap">Código seguro com Dapper (C#)</span><pre>string sql = "SELECT * FROM Users WHERE Name = @Name";
+
+// O Dapper envia o valor separado do comando
+var user = connection.Query(sql, new { Name = userInput });</pre></div>
+      <div class="steps reveal" style="grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:11px">
+        <article><b>1</b><strong>Envio em separado</strong><p>O Dapper envia ao banco o SQL com o marcador <code>@Name</code> e, à parte, o valor do parâmetro.</p></article>
+        <article><b>2</b><strong>Plano com o marcador</strong><p>O banco compila o plano de execução com o marcador no lugar do valor.</p></article>
+        <article><b>3</b><strong>Valor na execução</strong><p>O valor entra apenas na execução, tratado estritamente como texto ou número.</p></article>
       </div>
-      <div class="slide-content">
-        <svg class="svg-diagram" viewBox="0 0 900 260" role="img" aria-label="Mapa das categorias do SQL">
-          <rect class="svg-box" x="60" y="40" width="350" height="90"></rect>
-          <rect class="svg-accent" x="60" y="40" width="350" height="36" style="fill: #89cea5;"></rect>
-          <text class="svg-label" x="235" y="66" text-anchor="middle" fill="#ffffff">DDL (Definição)</text>
-          <text class="svg-subtle" x="90" y="105">CREATE · ALTER · DROP</text>
-
-          <rect class="svg-box" x="490" y="40" width="350" height="90"></rect>
-          <rect class="svg-accent" x="490" y="40" width="350" height="36" style="fill: #89cea5;"></rect>
-          <text class="svg-label" x="665" y="66" text-anchor="middle" fill="#ffffff">DML (Manipulação)</text>
-          <text class="svg-subtle" x="520" y="105">SELECT · INSERT · UPDATE · DELETE</text>
-
-          <rect class="svg-box" x="60" y="150" width="350" height="90"></rect>
-          <rect class="svg-accent" x="60" y="150" width="350" height="36" style="fill: #89cea5;"></rect>
-          <text class="svg-label" x="235" y="176" text-anchor="middle" fill="#ffffff">DCL (Controle)</text>
-          <text class="svg-subtle" x="90" y="215">GRANT · REVOKE</text>
-
-          <rect class="svg-box" x="490" y="150" width="350" height="90"></rect>
-          <rect class="svg-accent" x="490" y="150" width="350" height="36" style="fill: #89cea5;"></rect>
-          <text class="svg-label" x="665" y="176" text-anchor="middle" fill="#ffffff">TCL (Transação)</text>
-          <text class="svg-subtle" x="520" y="215">COMMIT · ROLLBACK</text>
-        </svg>
-      </div>
+      <div class="callout reveal">Se o usuário digitar <code>'; DROP TABLE Users; --</code>, o banco procura um usuário com esse nome incomum e não encontra nenhum. No projeto, toda consulta que recebe entrada do usuário usa parâmetros, sem exceção.</div>
     </div>
+  </section>
 
-    <!-- Slide 4: DDL - Estrutura -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🏗️ DDL (Data Definition Language)</div>
+  <!-- ====== SLIDE 18: DAPPER CRUD ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Operações de leitura e escrita com Dapper</div><p class="ss">Dois métodos cobrem a maior parte do uso. As variantes de <code>Query</code> devolvem objetos, e <code>ExecuteAsync</code> devolve o número de linhas afetadas por um comando de escrita.</p></header>
+      <div class="code-mini reveal"><span class="code-cap">Consulta, inserção e alteração (C#)</span><pre>using var conn = new NpgsqlConnection(connectionString);
+
+// SELECT (Query)
+var medico = await conn.QueryFirstOrDefaultAsync&lt;Medico&gt;(
+    "SELECT * FROM Medico WHERE Id = @Id", new { Id = 1 });
+
+// INSERT (Execute)
+var sqlInsert = "INSERT INTO Medico (Nome, CRM) VALUES (@Nome, @Crm)";
+var rows = await conn.ExecuteAsync(sqlInsert, new { Nome = "Ana", Crm = "123" });
+
+// UPDATE
+var sqlUpdate = "UPDATE Medico SET Nome = @Nome WHERE Id = @Id";
+await conn.ExecuteAsync(sqlUpdate, new { Nome = "Ana Silva", Id = 1 });</pre></div>
+      <div class="callout reveal">O método <code>QueryFirstOrDefaultAsync</code> devolve o primeiro registro ou o valor padrão do tipo quando nada é encontrado. Em todos os comandos, os valores entram por objeto anônimo, cujas propriedades correspondem aos marcadores do SQL.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 19: DAPPER AVANÇADO ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Transação e multi-mapping no Dapper</div><p class="ss">A transação no código garante que dois comandos valham juntos, como no exemplo de transferência. O multi-mapping monta objetos relacionados a partir de uma única consulta com junção.</p></header>
+      <div class="g2 reveal">
+        <div class="code-mini"><span class="code-cap">Transação (C#)</span><pre>using var transaction = conn.BeginTransaction();
+try {
+    conn.Execute(sql1, params1, transaction);
+    conn.Execute(sql2, params2, transaction);
+    transaction.Commit();
+} catch {
+    transaction.Rollback();
+}</pre></div>
+        <div class="code-mini"><span class="code-cap">Multi-mapping com junção (C#)</span><pre>var sql = @"SELECT * FROM Medico M
+            JOIN Hospital H ON M.HospitalId = H.Id";
+
+var list = conn.Query&lt;Medico, Hospital, Medico&gt;(
+    sql,
+    (medico, hospital) =&gt; {
+        medico.Hospital = hospital;
+        return medico;
+    },
+    splitOn: "Id" // onde as tabelas se dividem
+);</pre></div>
       </div>
-      <div class="slide-content">
-        <div class="code-block">
-          /* Criar Tabela */
-          CREATE TABLE Medico (
-          Id INT PRIMARY KEY,
-          Nome VARCHAR(100) NOT NULL,
-          CRM VARCHAR(20) UNIQUE
-          );
+      <div class="callout reveal">O parâmetro <code>splitOn</code> indica a coluna em que termina o primeiro objeto e começa o segundo. Os três tipos de <code>Query</code> são, na ordem, o primeiro objeto, o segundo e o tipo devolvido pela função de montagem.</div>
+    </div>
+  </section>
 
-          /* Alterar Estrutura */
-          ALTER TABLE Medico ADD Especialidade VARCHAR(50);
+  <!-- ====== SLIDE 20: NOSQL POR AGREGADOS ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">NoSQL orientado a agregados</div><p class="ss">Os bancos de documentos organizam os dados pelos fluxos de negócio, como compra, entrega e suporte. A unidade de modelagem deixa de ser a tabela e passa a ser o agregado, conceito do DDD.</p></header>
+      <div class="g2 reveal">
+        <article class="card"><span class="label">Problema</span><h3>O que o NoSQL resolve</h3><p>A escala de leitura e de escrita cresce sem tornar a operação mais difícil, equipes independentes entregam mais rápido e o dado acompanha o fluxo de negócio que o usa.</p></article>
+        <article class="card dark"><span class="label dark">Agregado</span><h3>Unidade de consistência</h3><p>O agregado é um conjunto de entidades tratado como uma unidade. O que muda junto fica junto, cada transação altera um único agregado e cada agregado tem uma equipe ou um responsável de domínio.</p></article>
+      </div>
+      <div class="steps reveal" style="grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:11px">
+        <article><b>1</b><strong>Partir do negócio</strong><p>Capacidades como compra, entrega e faturamento, eventos como pedido criado, pago e entregue, e indicadores como conversão, SLA e churn.</p></article>
+        <article><b>2</b><strong>Modelar agregados</strong><p>Escolher a raiz, como Pedido, incluir o que exige consistência local e separar o que é referência, como Cliente e Produto.</p></article>
+        <article><b>3</b><strong>Pensar por acesso</strong><p>As consultas mais comuns definem a forma do dado. Evitam-se joins distribuídos, e a duplicação controlada é aceitável.</p></article>
+        <article><b>4</b><strong>Definir contrato</strong><p>Esquema lógico com versionamento, responsabilidade por domínio e integração por eventos.</p></article>
+      </div>
+      <div class="callout reveal">O NoSQL convive com o modelo relacional. A escolha entre os dois decorre dos fluxos de negócio e da escala exigida, e muitos sistemas usam ambos.</div>
+    </div>
+  </section>
 
-          /* Adicionar Constraint (Integridade Referencial) */
-          ALTER TABLE Consulta
-          ADD CONSTRAINT FK_Marcar
-          FOREIGN KEY (Id_Medico) REFERENCES Medico(Id);
+  <!-- ====== SLIDE 21: AGREGADO PEDIDO ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Exemplo de agregado: Pedido</div><p class="ss">O pedido é uma unidade de compra, cujo status muda em etapas, de criado para pago e de pago para enviado. O atendimento precisa lê-lo de uma vez, o que orienta guardá-lo em um único documento.</p></header>
+      <div class="g2 g2-gate reveal">
+        <div class="code-mini"><span class="code-cap">Documento do agregado</span><pre>Pedido {
+  id: "P-12093",
+  cliente: { id: "C-77", nome: "Ana" },
+  itens: [
+    { sku: "A12", nome: "Teclado", qtd: 1, preco: 220 }
+  ],
+  total: 220,
+  status: "pago",
+  atualizadoEm: "2026-02-09T10:30:00Z"
+}</pre></div>
+        <table class="tbl tbl-sm">
+          <thead><tr><th>Trade-offs aceitos</th><th>Regras de modelagem</th></tr></thead>
+          <tbody>
+            <tr><td>Consistência eventual nas integrações</td><td>Um agregado por transação</td></tr>
+            <tr><td>Duplicação de dados sob controle</td><td>Sem joins entre domínios</td></tr>
+            <tr><td>Relatórios complexos vão para a camada analítica</td><td>O modelo é decidido pelos fluxos críticos do negócio</td></tr>
+            <tr><td>Nome do cliente copiado no pedido</td><td>O contrato de dados é documentado, com esquema lógico e eventos</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout reveal">Dividir o pedido em seis tabelas obrigaria o atendimento a depender de junções em tempo real. Com o documento, a resposta vem em uma leitura e não depende de outros serviços, ao custo de manter coerente a cópia do nome do cliente.</div>
+    </div>
+  </section>
 
-          /* Remover Tabela */
-          DROP TABLE Log_Temp;
+  <!-- ====== SLIDE 22: ÁRVORE E $jsonSchema ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Modelo lógico em árvore e <code>$jsonSchema</code></div><p class="ss">A disciplina da modelagem relacional pode ser levada ao NoSQL. O modelo lógico do agregado é uma árvore, e o MongoDB a transforma em contrato executável com o validador <code>$jsonSchema</code>, aplicado na criação ou na alteração da coleção.</p></header>
+      <div class="g2 g2-gate reveal">
+        <div class="stack">
+          <svg class="uml" viewBox="0 0 420 176" role="img" aria-label="Árvore do agregado Author: a entidade raiz Author tem os atributos _id e name, o bloco Address, com street, number e zip, e a referência books, um array de objectId.">
+            <rect class="bx-si" x="140" y="6" width="140" height="34"/><text class="t-b" x="210" y="28" text-anchor="middle">Author (raiz)</text>
+            <path class="ln" d="M210,40 V58 M62,58 H358 M62,58 V74 M210,58 V74 M358,58 V74"/>
+            <rect class="bx-p" x="6" y="74" width="112" height="46"/><text x="62" y="93" text-anchor="middle">_id: objectId</text><text x="62" y="110" text-anchor="middle">name: string</text>
+            <rect class="bx" x="150" y="74" width="120" height="30"/><text class="t-b" x="210" y="94" text-anchor="middle">Address (1–1)</text>
+            <path class="ln" d="M210,104 V124"/>
+            <rect class="bx-p" x="140" y="124" width="140" height="46"/><text x="210" y="143" text-anchor="middle">street: string</text><text x="210" y="160" text-anchor="middle">number, zip</text>
+            <rect class="bx" x="300" y="74" width="114" height="30"/><text class="t-b" x="357" y="94" text-anchor="middle">books (0–N)</text>
+            <text class="t-s" x="357" y="122" text-anchor="middle">array de objectId</text>
+          </svg>
+          <table class="tbl tbl-sm">
+            <thead><tr><th>Recurso</th><th>Função</th></tr></thead>
+            <tbody>
+              <tr><td><code>bsonType</code></td><td>Tipo do campo: string, objectId, array, object</td></tr>
+              <tr><td><code>required</code></td><td>Campos obrigatórios</td></tr>
+              <tr><td><code>properties</code> e <code>oneOf</code></td><td>Objetos aninhados e disjunções</td></tr>
+            </tbody>
+          </table>
         </div>
-      </div>
-    </div>
-
-    <!-- Slide 5: DML - Manipulação -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">📝 DML (Data Manipulation Language)</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>Básico</h3>
-            <div class="code-block" style="font-size: 0.9rem;">
-              INSERT INTO Medico (Id, Nome, CRM)
-              VALUES (1, 'House', 'CRM-SP-123');
-
-              UPDATE Medico
-              SET Especialidade = 'Diagnóstico'
-              WHERE Id = 1;
-
-              DELETE FROM Medico
-              WHERE Id = 1;
-            </div>
-          </div>
-          <div class="column">
-            <h3>Consulta</h3>
-            <div class="code-block" style="font-size: 0.9rem;">
-              SELECT M.Nome, COUNT(C.Id) as Total
-              FROM Medico M
-              JOIN Consulta C ON M.Id = C.Id_Medico
-              GROUP BY M.Nome
-              HAVING COUNT(C.Id) > 10
-              ORDER BY Total DESC;
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 6: Performance - Índices -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">⚡ Performance: Índices e Planos</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>Índices</h3>
-            <p>Estruturas (B-Tree, Hash) que aceleram a busca, mas custam na escrita.</p>
-            <div class="code-block">
-              CREATE INDEX idx_medico_crm
-              ON Medico (CRM);
-            </div>
-          </div>
-          <div class="column">
-            <h3>Execution Plan</h3>
-            <p>Como o banco decide executar a query (Table Scan vs Index Seek).</p>
-            <div class="code-block">
-              EXPLAIN ANALYZE
-              SELECT * FROM Medico
-              WHERE CRM = '12345';
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 7: Views e Triggers -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">👁️ Objetos: Views e Triggers</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>Views (Tabelas Virtuais)</h3>
-            <p>Simplificam queries complexas e controle de acesso.</p>
-            <div class="code-block" style="font-size: 0.85rem;">
-              CREATE VIEW vw_ResumoMedico AS
-              SELECT M.Nome, E.Nome as Especialidade
-              FROM Medico M
-              JOIN Especialidade E ON ...
-            </div>
-          </div>
-          <div class="column">
-            <h3>Triggers (Gatilhos)</h3>
-            <p>Executam lógica automática em eventos (INSERT/UPDATE).</p>
-            <div class="code-block" style="font-size: 0.85rem;">
-              CREATE TRIGGER trg_Audit
-              AFTER UPDATE ON Medico
-              FOR EACH ROW
-              INSERT INTO Log...
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 8: Transações ACID -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🔒 DCL e TCL: Controle e Transações</div>
-      </div>
-      <div class="slide-content">
-        <h2>ACID</h2>
-        <ul style="font-size: 1.2rem;">
-          <li><strong>Atomicidade:</strong> todas as operações da transação acontecem juntas; se uma falhar, nada é
-            persistido.</li>
-          <li><strong>Consistência:</strong> regras do negócio e do banco (constraints) são respeitadas antes e depois
-            da transação.</li>
-          <li><strong>Isolamento:</strong> transações simultâneas não “vazam” estado intermediário entre si.</li>
-          <li><strong>Durabilidade:</strong> após o <code>COMMIT</code>, os dados permanecem mesmo com queda de energia
-            ou crash.</li>
-        </ul>
-        <p style="margin-top: 10px;">Em bancos tradicionais, ACID é o que garante confiança em operações críticas
-          (pagamentos, estoque, transferência).</p>
-        <div class="code-block">
-          BEGIN TRANSACTION;
-          UPDATE Conta SET Saldo = Saldo - 100 WHERE Id = 1;
-          UPDATE Conta SET Saldo = Saldo + 100 WHERE Id = 2;
-          COMMIT; -- Ou ROLLBACK se der erro
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 9: Intro .NET Dapper -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🔌 .NET + Dapper</div>
-      </div>
-      <div class="slide-content">
-        <h2>O que é Dapper?</h2>
-        <p>Um "Micro-ORM" (Object-Relational Mapper) leve para .NET.</p>
-        <ul>
-          <li>Extremamente rápido (quase igual ADO.NET puro).</li>
-          <li>Use SQL puro (você tem controle total).</li>
-          <li>Mapeia resultados do banco diretamente para objetos C#.</li>
-        </ul>
-        <div class="info-box">
-          <div class="info-title">📦 Projeto de Exemplo</div>
-          <p>Acesse o código-fonte: <a href="https://github.com/afonsolelis/aula_dotnet_cars" target="_blank"
-              style="font-weight: bold;">github.com/afonsolelis/aula_dotnet_cars</a></p>
-        </div>
-        <div class="code-block">
-          dotnet add package Dapper
-          dotnet add package Npgsql (para PostgreSQL)
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 10: SQL Injection (O PERIGO) -->
-    <div class="slide">
-      <div class="slide-header" style="background: var(--ds-fundo); color: var(--ds-texto-forte); border: 1px solid var(--ds-texto-forte);">
-        <div class="slide-title">☠️ PERIGO: SQL Injection</div>
-      </div>
-      <div class="slide-content">
-        <div class="warning-box">
-          <div class="warning-title">⚠️ NÃO FAÇA ISSO!</div>
-          <p>Concatenar strings diretamente na query permite que atacantes executem comandos maliciosos.</p>
-        </div>
-        <div class="code-block">
-          // CÓDIGO VULNERÁVEL
-          string sql = "SELECT * FROM Users WHERE Name = '" + userInput + "'";
-          var user = connection.Query(sql);
-
-          // Se userInput for: "'; DROP TABLE Users; --"
-          // O banco executa: SELECT * FROM Users WHERE Name = ''; DROP TABLE Users; --'
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 11: Parameterized Queries (A SOLUÇÃO) -->
-    <div class="slide">
-      <div class="slide-header" style="background: var(--ds-fundo); color: var(--ds-texto-forte); border: 1px solid var(--ds-texto-forte);">
-        <div class="slide-title">🛡️ SOLUÇÃO: Parameterized Queries</div>
-      </div>
-      <div class="slide-content">
-        <div class="success-box">
-          <div class="success-title">✅ USE SEMPRE PARÂMETROS!</div>
-          <p>O banco trata o input como <strong>dado</strong> literal, nunca como comando executável.</p>
-        </div>
-        <div class="code-block">
-          // CÓDIGO SEGURO COM DAPPER
-          string sql = "SELECT * FROM Users WHERE Name = @Name";
-
-          // O Dapper envia o valor de forma segura
-          var user = connection.Query(sql, new { Name = userInput });
-        </div>
-        <h3>Como funciona?</h3>
-        <ul style="font-size: 1.2rem;">
-          <li>O Dapper envia o SQL (com <code>@Name</code>) e os dados <strong>separadamente</strong> para o banco.</li>
-          <li>O banco compila o plano de execução com o placeholder.</li>
-          <li>Os dados são inseridos apenas na execução, tratados estritamente como texto/número.</li>
-          <li>Mesmo que o usuário digite <code>'; DROP TABLE...</code>, isso será buscado como um nome de usuário
-            bizarro, e não executado.</li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- Slide 12: Dapper CRUD -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🛠️ Dapper: CRUD Exemplo</div>
-      </div>
-      <div class="slide-content">
-        <div class="code-block" style="font-size: 0.9rem;">
-          using var conn = new NpgsqlConnection(connectionString);
-
-          // SELECT (Query)
-          var medico = await conn.QueryFirstOrDefaultAsync<Medico>(
-            "SELECT * FROM Medico WHERE Id = @Id", new { Id = 1 });
-
-            // INSERT (Execute)
-            var sqlInsert = "INSERT INTO Medico (Nome, CRM) VALUES (@Nome, @Crm)";
-            var rows = await conn.ExecuteAsync(sqlInsert, new { Nome = "Ana", Crm = "123" });
-
-            // UPDATE
-            var sqlUpdate = "UPDATE Medico SET Nome = @Nome WHERE Id = @Id";
-            await conn.ExecuteAsync(sqlUpdate, new { Nome = "Ana Silva", Id = 1 });
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 13: Advanced Dapper -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🚀 Dapper Avançado</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>Transações</h3>
-            <div class="code-block" style="font-size: 0.8rem;">using var transaction = conn.BeginTransaction();
-              try {
-              conn.Execute(sql1, params, transaction);
-              conn.Execute(sql2, params, transaction);
-              transaction.Commit();
-              } catch {
-              transaction.Rollback();
-              }</div>
-          </div>
-          <div class="column">
-            <h3>Multi-Mapping (Joins)</h3>
-            <div class="code-block" style="font-size: 0.8rem;">var sql = @"SELECT * FROM Medico M
-              JOIN Hospital H ON M.HospitalId = H.Id";
-
-              var list = conn.Query&lt;Medico, Hospital, Medico&gt;(
-              sql,
-              (medico, hospital) =&gt; {
-              medico.Hospital = hospital;
-              return medico;
-              },
-              splitOn: "Id" // Onde divide as tabelas
-              );</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 14: Além do ER -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🏢 Além do ER: O Modelo Corporativo</div>
-      </div>
-      <div class="slide-content">
-        <h2>O Mapa Estratégico</h2>
-        <p>Modelagem Corporativa não é sobre criar tabelas; é sobre mapear os <strong>ativos de informação</strong> da
-          empresa.</p>
-        <div class="two-columns">
-          <div class="column">
-            <h3>Camadas (Zachman)</h3>
-            <ul>
-              <li><strong>Contextual (Why):</strong> Objetivos de negócio.</li>
-              <li><strong>Conceitual (What):</strong> Entidades de negócio (ex: "Cliente" vs "Lead").</li>
-              <li><strong>Lógico (How):</strong> Atributos e chaves.</li>
-              <li><strong>Físico (Where):</strong> DDL, PKs, Tipos.</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>O Erro Comum</h3>
-            <div class="warning-box">
-              <p>Focar direto no físico e criar "silos de dados" que não conversam entre áreas.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 15: Monolito vs DDD -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🧩 O Dilema: Monolito vs Bounded Contexts</div>
-      </div>
-      <div class="slide-content">
-        <h2>"Um Modelo Único para Todos"? 🚫</h2>
-        <p>A tentativa de criar um único modelo canônico global geralmente falha.</p>
-        <div class="two-columns">
-          <div class="column">
-            <h3>Bounded Contexts (DDD)</h3>
-            <p>O conceito de <strong>"Produto"</strong> muda de contexto:</p>
-            <ul>
-              <li><strong>Vendas:</strong> Preço, Promoção, SKU.</li>
-              <li><strong>Logística:</strong> Peso, Dimensões, Lote.</li>
-            </ul>
-            <p>Não force uma unificação prematura. Modele contextos explícitos.</p>
-          </div>
-          <div class="column">
-            <h3>Integration Patterns</h3>
-            <ul>
-              <li><strong>ACL (Anti-Corruption Layer):</strong> Traduz modelos entre sistemas.</li>
-              <li><strong>Canonical Model:</strong> Útil apenas para mensageria entre sistemas díspares.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 16: DDD -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🧭 O que é DDD (Domain-Driven Design)</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>Conceito</h3>
-            <ul>
-              <li>DDD é uma abordagem para modelar software a partir do <strong>domínio de negócio</strong>.</li>
-              <li>Usa uma <strong>linguagem comum</strong> entre time técnico e negócio.</li>
-              <li>Organiza o sistema por <strong>contextos</strong> claros, evitando confusão.</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>Importância para o negócio</h3>
-            <ul>
-              <li>Reduz retrabalho: modelo reflete o que o negócio realmente faz.</li>
-              <li>Facilita evolução: mudanças em uma área não quebram as outras.</li>
-              <li>Melhora velocidade de entrega com menos risco.</li>
-            </ul>
-          </div>
-        </div>
-        <p style="margin-top: 16px;">Resumo: DDD alinha produto, times e dados — e diminui “traduções” erradas entre
-          áreas.</p>
-      </div>
-    </div>
-
-    <!-- Slide 17: Governança -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">⚖️ Governança e Stewardship</div>
-      </div>
-      <div class="slide-content">
-        <h2>Quem é o dono do dado?</h2>
-        <div class="cards-grid">
-          <div class="info-card">
-            <h4>Data Steward</h4>
-            <p>Responsável pelo <strong>significado</strong> e qualidade do dado em um domínio.</p>
-          </div>
-          <div class="info-card">
-            <h4>Data Dictionary</h4>
-            <p>Glossário vivo. "O que significa 'Churn' para o Marketing?"</p>
-          </div>
-          <div class="info-card">
-            <h4>Lineage</h4>
-            <p>Rastreabilidade. De onde veio esse dado e quem o consome?</p>
-          </div>
-        </div>
-        <p style="margin-top: 20px;">Governança moderna não é bloqueio, é <strong>enabler</strong> para Self-Service
-          Analytics.</p>
-      </div>
-    </div>
-
-    <!-- Slide 18: Modern Patterns -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🚀 Padrões Modernos: Mesh & Vault</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>🌐 Data Mesh</h3>
-            <p>Descentralização total.</p>
-            <ul>
-              <li><strong>Data as a Product:</strong> Cada time expõe seus dados como APIs/datasets bem documentados.
-              </li>
-              <li><strong>Federated Governance:</strong> Regras globais, execução local.</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>🏦 Data Vault 2.0</h3>
-            <p>Modelagem para Data Warehouses ágeis.</p>
-            <ul>
-              <li><strong>Hubs:</strong> Chaves de negócio (imutáveis).</li>
-              <li><strong>Links:</strong> Relacionamentos (flexíveis).</li>
-              <li><strong>Satellites:</strong> Atributos descritivos e histórico (auditável).</li>
-            </ul>
-          </div>
-        </div>
-        <p style="margin-top: 16px;"><strong>Churn:</strong> percentual de clientes que deixam de usar o produto em um
-          período (ex: mês). É um dos indicadores mais críticos para o negócio.</p>
-      </div>
-    </div>
-
-    <!-- Slide 19: Dicas de Arquiteto -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🧠 Dicas de Arquiteto (Pro Tips)</div>
-      </div>
-      <div class="slide-content">
-        <ul style="font-size: 1.3rem;">
-          <li>✅ <strong>Modele Capacidades, não Telas:</strong> Telas mudam toda semana, o Core Business dura anos.</li>
-          <li>✅ <strong>Reverse Engineering:</strong> Use ferramentas (PowerDesigner, erwin, DBeaver) para documentar
-            legados. Nunca confie na documentação antiga.</li>
-          <li>✅ <strong>Schema as Code:</strong> Versionamento de banco (Liquibase/Flyway) é obrigatório. O modelo
-            evolui com o código.</li>
-          <li>✅ <strong>Não normalizar demais em Analytics:</strong> Star Schema (Kimball) ainda é rei para leitura
-            rápida em BI.</li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- Slide 19: Por que Agregados no NoSQL -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🧱 NoSQL Orientado a Agregados: O Porquê</div>
-      </div>
-      <div class="slide-content">
-        <h2>Foco no negócio, não no diagrama físico</h2>
-        <div class="two-columns">
-          <div class="column">
-            <h3>Problema que o NoSQL resolve</h3>
-            <ul>
-              <li>Escala de leitura/escrita sem dor operacional.</li>
-              <li>Times independentes entregando mais rápido.</li>
-              <li>Dados modelados por <strong>fluxos de negócio</strong> (ex: Compra, Entrega, Suporte).</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>Agregado (DDD)</h3>
-            <p>Conjunto de entidades tratadas como uma unidade de consistência.</p>
-            <ul>
-              <li><strong>Regra:</strong> tudo que muda junto, fica junto.</li>
-              <li><strong>Boundary:</strong> um agregado por transação.</li>
-              <li><strong>Owner:</strong> um time/dono de domínio.</li>
-            </ul>
-          </div>
-        </div>
-        <p style="margin-top: 18px;">NoSQL não é “anti-relacional”. É <strong>pró-fluxo de negócio</strong> e
-          <strong>pró-escala</strong>.</p>
-      </div>
-    </div>
-
-    <!-- Slide 20: Passos de Mapeamento -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🗺️ Mapeamento Lógico → NoSQL (Passo a Passo)</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>1. Parta do negócio</h3>
-            <ul>
-              <li>Capacidades: <strong>Compra</strong>, <strong>Entrega</strong>, <strong>Faturamento</strong>.</li>
-              <li>Eventos-chave: pedido criado, pago, entregue.</li>
-              <li>KPIs: conversão, SLA, churn.</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>2. Modele agregados</h3>
-            <ul>
-              <li>Escolha a raiz (ex: <strong>Pedido</strong>).</li>
-              <li>Inclua o que precisa de consistência local.</li>
-              <li>Separe o que é “referência” (ex: Cliente, Produto).</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>3. Pense por acesso</h3>
-            <ul>
-              <li>Consultas mais comuns definem a forma do dado.</li>
-              <li>Evite joins distribuídos.</li>
-              <li>Duplicação controlada é aceitável.</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>4. Defina contrato</h3>
-            <ul>
-              <li>Schema lógico + versionamento.</li>
-              <li>Ownership por domínio.</li>
-              <li>Integração via eventos.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 21: Exemplo de Agregado -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🧩 Exemplo: Agregado "Pedido"</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>Visão de negócio</h3>
-            <ul>
-              <li>Um pedido é <strong>uma unidade de compra</strong>.</li>
-              <li>Status muda em etapas (criado → pago → enviado).</li>
-              <li>Precisa de leitura rápida no atendimento.</li>
-            </ul>
-            <div class="warning-box">
-              <p>Evite quebrar o pedido em 6 tabelas e depender de joins em tempo real.</p>
-            </div>
-          </div>
-          <div class="column">
-            <h3>Documento NoSQL</h3>
-            <div class="code-block" style="font-size: 0.85rem;">
-              Pedido {
-              id: "P-12093",
-              cliente: { id: "C-77", nome: "Ana" },
-              itens: [
-              { sku: "A12", nome: "Teclado", qtd: 1, preco: 220 }
-              ],
-              total: 220,
-              status: "pago",
-              atualizadoEm: "2026-02-09T10:30:00Z"
-              }
-            </div>
-          </div>
-        </div>
-        <p style="margin-top: 12px;">Benefício: atendimento responde em <strong>uma leitura</strong>, sem depender de
-          múltiplos serviços.</p>
-      </div>
-    </div>
-
-    <!-- Slide 22: Tradeoffs e Regras de Ouro -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">⚖️ Tradeoffs & Regras de Ouro</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>Tradeoffs</h3>
-            <ul>
-              <li><strong>Consistência eventual</strong> em integrações.</li>
-              <li>Duplicação de dados com controle.</li>
-              <li>Relatórios complexos vão para <strong>Analytics</strong>.</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>Regras de Ouro</h3>
-            <ul>
-              <li>Um agregado = uma transação.</li>
-              <li>Evite joins entre domínios.</li>
-              <li>Modelo é decidido pelos fluxos críticos do negócio.</li>
-              <li>Documente o contrato de dados (schema lógico + eventos).</li>
-            </ul>
-          </div>
-        </div>
-        <p style="margin-top: 14px;">Resultado: <strong>velocidade de entrega</strong> com <strong>governança mínima
-            viável</strong>.</p>
-      </div>
-    </div>
-
-
-
-    <!-- Slide 25: Modelagem NoSQL Orientada a Agregados -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🌳 Modelagem NoSQL Orientada a Agregados</div>
-        <div class="slide-subtitle">Do modelo lógico ao esquema físico executável</div>
-      </div>
-      <div class="slide-content">
-        <p>NoSQL não precisa ser "modelagem no improviso". Podemos trazer a <strong>disciplina do mundo
-            relacional</strong> para o NoSQL usando <strong>agregados</strong>.</p>
-
-        <h2 style="margin-top: 20px;">Modelo Lógico como Árvore</h2>
-        <svg viewBox="0 0 800 320" style="width:100%;max-width:800px;margin:10px auto;display:block;">
-          <!-- Root -->
-          <rect x="330" y="10" width="140" height="40" rx="8" fill="var(--inteli-purple)" />
-          <text x="400" y="36" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Aggregate Root</text>
-
-          <!-- Coleção -->
-          <line x1="400" y1="50" x2="200" y2="100" stroke="#777283" stroke-width="2" />
-          <line x1="400" y1="50" x2="400" y2="100" stroke="#777283" stroke-width="2" />
-          <line x1="400" y1="50" x2="600" y2="100" stroke="#777283" stroke-width="2" />
-
-          <rect x="120" y="100" width="160" height="36" rx="6" fill="var(--inteli-blue)" />
-          <text x="200" y="124" text-anchor="middle" fill="var(--inteli-purple)" font-size="13"
-            font-weight="bold">Coleção (top-level)</text>
-
-          <rect x="320" y="100" width="160" height="36" rx="6" fill="#e9e7ec" />
-          <text x="400" y="124" text-anchor="middle" fill="var(--inteli-purple)" font-size="13" font-weight="bold">Bloco
-            (aninhado)</text>
-
-          <rect x="520" y="100" width="160" height="36" rx="6" fill="#f3f5f5" stroke="#a19da9" />
-          <text x="600" y="124" text-anchor="middle" fill="#4d475d" font-size="13" font-weight="bold">Atributo
-            (folha)</text>
-
-          <!-- Subnodes -->
-          <line x1="200" y1="136" x2="130" y2="180" stroke="#777283" stroke-width="1.5" />
-          <line x1="200" y1="136" x2="270" y2="180" stroke="#777283" stroke-width="1.5" />
-          <ellipse cx="130" cy="196" rx="50" ry="18" fill="#f3f5f5" stroke="#a19da9" />
-          <text x="130" y="200" text-anchor="middle" font-size="11">_id (objectId)</text>
-          <ellipse cx="270" cy="196" rx="50" ry="18" fill="#f3f5f5" stroke="#a19da9" />
-          <text x="270" y="200" text-anchor="middle" font-size="11">name (string)</text>
-
-          <line x1="400" y1="136" x2="360" y2="180" stroke="#777283" stroke-width="1.5" />
-          <line x1="400" y1="136" x2="440" y2="180" stroke="#777283" stroke-width="1.5" />
-          <ellipse cx="360" cy="196" rx="45" ry="18" fill="#f3f5f5" stroke="#a19da9" />
-          <text x="360" y="200" text-anchor="middle" font-size="11">street</text>
-          <ellipse cx="440" cy="196" rx="45" ry="18" fill="#f3f5f5" stroke="#a19da9" />
-          <text x="440" y="200" text-anchor="middle" font-size="11">zip</text>
-
-          <!-- Legend -->
-          <rect x="100" y="250" width="600" height="55" rx="8" fill="#f3f5f5" stroke="#ddd" />
-          <text x="130" y="275" font-size="12" fill="#777283">Baseado em: <tspan font-weight="bold">GODINHO, N.R.</tspan> -
-            Mapeamento de Modelagem Lógica de Dados Orientado a Agregados (UFSC, 2018)</text>
-          <text x="130" y="293" font-size="12" fill="#777283">Entidade raiz = visível externamente | Entidade local =
-            contida na raiz, sem referência externa</text>
-        </svg>
-
-        <p style="margin-top:10px;">Essa árvore vira um <strong>contrato estrutural</strong> que melhora manutenção,
-          integração e qualidade dos dados.</p>
-      </div>
-    </div>
-
-    <!-- Slide 26: $jsonSchema no MongoDB -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🛡️ $jsonSchema: Contrato Executável no MongoDB</div>
-        <div class="slide-subtitle">De "schemaless" para "schema opcional, mas executável"</div>
-      </div>
-      <div class="slide-content">
-        <p>O MongoDB materializa o contrato com o validador nativo <code>$jsonSchema</code>, aplicado na
-          criação/modificação de coleções.</p>
-
-        <div class="code-block" style="margin-top:15px;">
-          <button class="copy-btn"
-            onclick="navigator.clipboard.writeText(this.parentElement.querySelector('pre').textContent)">Copiar</button>
-          <pre>db.createCollection("author", {
+        <div class="code-mini"><span class="code-cap">Coleção com validador (trechos omitidos marcados com ...)</span><pre>db.createCollection("author", {
   validator: {
     $jsonSchema: {
       bsonType: "object",
       required: ["_id", "name", "address"],
       properties: {
-        _id:     { bsonType: "objectId" },
-        name:    { bsonType: "string" },
-        email:   { bsonType: "string" },
+        _id: { bsonType: "objectId" },
+        name: { bsonType: "string" },
         address: {
           bsonType: "object",
           required: ["street"],
-          properties: {
-            street: { bsonType: "string" },
-            number: { bsonType: "string" },
-            zip:    { bsonType: "string" }
-          }
+          properties: { ... }
         },
         books: {
           bsonType: "array",
@@ -1448,450 +672,341 @@
   },
   validationAction: "error",
   validationLevel: "moderate"
-});</pre>
-        </div>
-
-        <div class="two-columns" style="margin-top:15px;">
-          <div class="column">
-            <h3>Recursos do $jsonSchema</h3>
-            <ul>
-              <li><code>bsonType</code> — tipagem (string, objectId, array, object...)</li>
-              <li><code>required</code> — campos obrigatórios</li>
-              <li><code>properties</code> — objetos aninhados</li>
-              <li><code>oneOf</code> — disjunções (composição lógica)</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>Comportamento</h3>
-            <ul>
-              <li>Todo <code>insert</code>/<code>update</code> precisa satisfazer o schema</li>
-              <li><code>validationAction</code>: <strong>error</strong> (rejeita) ou <strong>warn</strong> (loga)</li>
-              <li><code>validationLevel</code>: <strong>strict</strong> ou <strong>moderate</strong></li>
-            </ul>
-          </div>
-        </div>
+});</pre></div>
       </div>
     </div>
+  </section>
 
-    <!-- Slide 27: Cardinalidade → $jsonSchema -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🔢 Cardinalidade → $jsonSchema</div>
-        <div class="slide-subtitle">A cardinalidade não é só documentação: vira restrição ativa no MongoDB</div>
-      </div>
-      <div class="slide-content">
-        <table style="width:100%;border-collapse:collapse;font-size:1.15rem;margin-top:10px;">
-          <thead>
-            <tr style="background:var(--ds-fundo);color:var(--ds-texto-forte);font-family:var(--ds-fonte-mono);border-bottom:2px solid var(--ds-texto-forte);">
-              <th style="padding:12px;text-align:left;border-radius:6px 0 0 0;">Cardinalidade</th>
-              <th style="padding:12px;text-align:left;">bsonType</th>
-              <th style="padding:12px;text-align:left;">required?</th>
-              <th style="padding:12px;text-align:left;border-radius:0 6px 0 0;">Extras</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="background:#f3f5f5;">
-              <td style="padding:10px;font-weight:bold;">0–1</td>
-              <td style="padding:10px;"><code>"object"</code> ou tipo simples</td>
-              <td style="padding:10px;">Nao</td>
-              <td style="padding:10px;">Campo opcional</td>
-            </tr>
-            <tr>
-              <td style="padding:10px;font-weight:bold;">1–1</td>
-              <td style="padding:10px;"><code>"object"</code> ou tipo simples</td>
-              <td style="padding:10px;"><strong>Sim</strong></td>
-              <td style="padding:10px;">Entra em <code>required</code></td>
-            </tr>
-            <tr style="background:#f3f5f5;">
-              <td style="padding:10px;font-weight:bold;">0–N</td>
-              <td style="padding:10px;"><code>"array"</code> + <code>items</code></td>
-              <td style="padding:10px;">Nao</td>
-              <td style="padding:10px;">Sem <code>minItems</code></td>
-            </tr>
-            <tr>
-              <td style="padding:10px;font-weight:bold;">1–N</td>
-              <td style="padding:10px;"><code>"array"</code> + <code>items</code></td>
-              <td style="padding:10px;"><strong>Sim</strong></td>
-              <td style="padding:10px;"><code>minItems: 1</code></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h3 style="margin-top:20px;">Referências entre Agregados</h3>
-        <div class="two-columns">
-          <div class="column">
-            <ul>
-              <li><strong>0–1 / 1–1:</strong> campo <code>objectId</code> isolado</li>
-              <li><strong>0–N / 1–N:</strong> array de <code>objectId</code></li>
-            </ul>
-          </div>
-          <div class="column">
-            <ul>
-              <li><strong>Identificadores:</strong> tipados como <code>objectId</code>, normalmente
-                <code>required</code></li>
-              <li>Referência ≠ embedding: o agregado referenciado vive em outra coleção</li>
-            </ul>
-          </div>
-        </div>
+  <!-- ====== SLIDE 23: CARDINALIDADE ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Cardinalidade como restrição no <code>$jsonSchema</code></div><p class="ss">A cardinalidade anotada no modelo lógico vira restrição ativa no banco. Toda inserção e toda alteração precisam satisfazer o esquema, e o MongoDB rejeita ou registra o documento que o viola.</p></header>
+      <table class="tbl reveal">
+        <thead><tr><th>Cardinalidade</th><th><code>bsonType</code></th><th>Em <code>required</code>?</th><th>Observação</th></tr></thead>
+        <tbody>
+          <tr><td>0–1</td><td><code>"object"</code> ou tipo simples</td><td>Não</td><td>Campo opcional</td></tr>
+          <tr><td>1–1</td><td><code>"object"</code> ou tipo simples</td><td>Sim</td><td>Entra na lista <code>required</code></td></tr>
+          <tr><td>0–N</td><td><code>"array"</code> com <code>items</code></td><td>Não</td><td>Sem <code>minItems</code></td></tr>
+          <tr><td>1–N</td><td><code>"array"</code> com <code>items</code></td><td>Sim</td><td><code>minItems: 1</code></td></tr>
+        </tbody>
+      </table>
+      <div class="g2 reveal" style="margin-top:11px">
+        <article class="card"><span class="label">Referência entre agregados</span><h3>Identificador do outro agregado</h3><p>Nas cardinalidades 0–1 e 1–1, a referência é um campo <code>objectId</code> isolado. Em 0–N e 1–N, é um array de <code>objectId</code>. O agregado referenciado vive em outra coleção, o que distingue a referência do documento embutido.</p></article>
+        <article class="card dark"><span class="label dark">Comportamento</span><h3>Ação e nível de validação</h3><p>Com <code>validationAction</code> em <code>error</code>, o documento inválido é rejeitado, e em <code>warn</code> ele é aceito e registrado em log. O <code>validationLevel</code> pode ser <code>strict</code> ou <code>moderate</code>.</p></article>
       </div>
     </div>
+  </section>
 
-    <!-- Slide 28: Exemplo Visual — Cardinalidades em JSON Schema -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">📐 Exemplo: Cardinalidades em $jsonSchema</div>
-        <div class="slide-subtitle">Author (raiz) → Address (1–1) e Books (0–N)</div>
-      </div>
-      <div class="slide-content">
-        <div class="two-columns">
-          <div class="column">
-            <h3>Modelo Lógico</h3>
-            <svg viewBox="0 0 280 260" style="width:100%;max-width:280px;">
-              <rect x="40" y="10" width="200" height="35" rx="6" fill="var(--inteli-purple)" />
-              <text x="140" y="33" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Author
-                (raiz)</text>
-
-              <line x1="90" y1="45" x2="90" y2="80" stroke="#777283" stroke-width="1.5" />
-              <rect x="20" y="80" width="140" height="30" rx="5" fill="var(--inteli-blue)" />
-              <text x="90" y="100" text-anchor="middle" fill="var(--inteli-purple)" font-size="12"
-                font-weight="bold">Address (1–1)</text>
-
-              <line x1="190" y1="45" x2="190" y2="80" stroke="#777283" stroke-width="1.5" />
-              <rect x="130" y="80" width="140" height="30" rx="5" fill="#e9e7ec" />
-              <text x="200" y="100" text-anchor="middle" fill="var(--inteli-purple)" font-size="12"
-                font-weight="bold">Books (0–N)</text>
-
-              <text x="90" y="130" text-anchor="middle" font-size="11" fill="#777283">street, number, zip</text>
-              <text x="200" y="130" text-anchor="middle" font-size="11" fill="#777283">array of objectId</text>
-
-              <rect x="20" y="155" width="240" height="90" rx="6" fill="#f3f5f5" stroke="#ddd" />
-              <text x="140" y="175" text-anchor="middle" font-size="12" font-weight="bold" fill="#4d475d">Regras
-                aplicadas:</text>
-              <text x="30" y="195" font-size="11" fill="#777283">Address → required + bsonType: "object"</text>
-              <text x="30" y="215" font-size="11" fill="#777283">Books → bsonType: "array", sem minItems</text>
-              <text x="30" y="235" font-size="11" fill="#777283">_id → required + bsonType: "objectId"</text>
-            </svg>
-          </div>
-          <div class="column">
-            <h3>$jsonSchema gerado</h3>
-            <div class="code-block">
-              <button class="copy-btn"
-                onclick="navigator.clipboard.writeText(this.parentElement.querySelector('pre').textContent)">Copiar</button>
-              <pre>{
-  bsonType: "object",
-  required: ["_id", "name", "address"],
-  properties: {
-    _id:  { bsonType: "objectId" },
-    name: { bsonType: "string" },
-    address: {
-      bsonType: "object",          // 1-1
-      required: ["street"],
-      properties: {
-        street: { bsonType: "string" },
-        number: { bsonType: "string" },
-        zip:    { bsonType: "string" }
-      }
-    },
-    books: {
-      bsonType: "array",           // 0-N
-      items: { bsonType: "objectId" }
-    }
-  }
-}</pre>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Slide 29: Adaptação para .NET -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">⚙️ Adaptação para .NET com MongoDB.Driver</div>
-        <div class="slide-subtitle">Classes C# como Aggregate Root + validator no startup</div>
-      </div>
-      <div class="slide-content">
-        <p>O mesmo conceito se aplica em aplicações C# com o driver oficial <code>MongoDB.Driver</code>:</p>
-
-        <div class="two-columns" style="margin-top:15px;">
-          <div class="column">
-            <h3>1. Classes de Dominio</h3>
-            <div class="code-block">
-              <button class="copy-btn"
-                onclick="navigator.clipboard.writeText(this.parentElement.querySelector('pre').textContent)">Copiar</button>
-              <pre>public class Author  // Aggregate Root
+  <!-- ====== SLIDE 24: C# + MONGODB.DRIVER ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Agregado em C# com MongoDB.Driver</div><p class="ss">Em uma aplicação C#, as classes representam o domínio, o <code>$jsonSchema</code> reforça as regras no banco e o driver oficial <code>MongoDB.Driver</code> serializa e desserializa os documentos.</p></header>
+      <div class="g2 g2-gate reveal">
+        <div class="code-mini"><span class="code-cap">Raiz do agregado e entidade local (C#)</span><pre>public class Author // raiz do agregado
 {
     [BsonId]
     public ObjectId Id { get; set; }
-
     [BsonElement("name")]
     public string Name { get; set; } = "";
-
     [BsonElement("email")]
-    public string? Email { get; set; }  // 0-1
-
+    public string? Email { get; set; }        // 0-1
     [BsonElement("address")]
-    public Address Address { get; set; } // 1-1
-        = new();
-
+    public Address Address { get; set; } = new(); // 1-1
     [BsonElement("books")]
-    public List&lt;ObjectId&gt; Books { get; set; }
-        = new();                         // 0-N
+    public List&lt;ObjectId&gt; Books { get; set; } = new(); // 0-N
 }
 
-public class Address  // Entidade local
+public class Address // entidade local
 {
     [BsonElement("street")]
     public string Street { get; set; } = "";
-
     [BsonElement("number")]
     public string? Number { get; set; }
-
     [BsonElement("zip")]
     public string? Zip { get; set; }
-}</pre>
-            </div>
-          </div>
-          <div class="column">
-            <h3>2. Mapeamento C# → MongoDB</h3>
-            <table style="width:100%;border-collapse:collapse;font-size:1rem;">
-              <tr style="background:var(--ds-fundo);color:var(--ds-texto-forte);font-family:var(--ds-fonte-mono);border-bottom:2px solid var(--ds-texto-forte);">
-                <th style="padding:8px;">C#</th>
-                <th style="padding:8px;">MongoDB</th>
-              </tr>
-              <tr style="background:#f3f5f5;">
-                <td style="padding:8px;"><code>string Name</code></td>
-                <td style="padding:8px;">required + string</td>
-              </tr>
-              <tr>
-                <td style="padding:8px;"><code>string? Email</code></td>
-                <td style="padding:8px;">opcional (0–1)</td>
-              </tr>
-              <tr style="background:#f3f5f5;">
-                <td style="padding:8px;"><code>Address Address</code></td>
-                <td style="padding:8px;">required + object (1–1)</td>
-              </tr>
-              <tr>
-                <td style="padding:8px;"><code>List&lt;ObjectId&gt;</code></td>
-                <td style="padding:8px;">array (0–N)</td>
-              </tr>
-            </table>
-
-            <h3 style="margin-top:18px;">Fluxo</h3>
-            <ul>
-              <li><strong>Modelagem:</strong> classes C# representam o dominio</li>
-              <li><strong>Contrato:</strong> $jsonSchema reforça regras no banco</li>
-              <li><strong>Execução:</strong> driver serializa/deserializa documentos</li>
-            </ul>
-            <p style="margin-top:10px;font-style:italic;">A aplicação modela com classes; o schema valida no banco; o
-              driver garante persistência consistente.</p>
-          </div>
+}</pre></div>
+        <div class="stack">
+          <table class="tbl tbl-sm">
+            <thead><tr><th>C#</th><th>MongoDB</th></tr></thead>
+            <tbody>
+              <tr><td><code>string Name</code></td><td>Obrigatório, do tipo string</td></tr>
+              <tr><td><code>string? Email</code></td><td>Opcional (0–1)</td></tr>
+              <tr><td><code>Address Address</code></td><td>Obrigatório, do tipo object (1–1)</td></tr>
+              <tr><td><code>List&lt;ObjectId&gt;</code></td><td>Array (0–N)</td></tr>
+            </tbody>
+          </table>
+          <article class="card dark"><span class="label dark">Efeito do validador</span><h3>O banco recusa o inválido</h3><p>Com o validador aplicado, <code>InsertOneAsync(author)</code> falha se <code>Address</code> estiver ausente e aceita o documento sem <code>Books</code>. A validação estrutural fica no banco, sem duplicar a lógica na aplicação. O código que cria o validador com <code>CreateCollectionAsync</code> e o altera com <code>collMod</code> está na Seção 13 do material.</p></article>
         </div>
       </div>
     </div>
+  </section>
 
-    <!-- Slide 30: Aplicando o Validator via C# -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🚀 Aplicando o Validator via C#</div>
-        <div class="slide-subtitle">Migração inicial no startup da aplicação</div>
+  <!-- ====== SLIDE 25: RECOMENDAÇÕES ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Recomendações de modelagem</div><p class="ss">Quatro práticas valem para qualquer tecnologia de banco e evitam os erros mais frequentes em projetos de dashboard.</p></header>
+      <div class="g2 reveal">
+        <article class="card"><span class="label">Escopo</span><h3>Modelar capacidades</h3><p>As telas mudam a cada semana, e as capacidades centrais do negócio duram anos. O modelo construído sobre capacidades resiste à troca de interface.</p></article>
+        <article class="card"><span class="label">Legado</span><h3>Fazer engenharia reversa</h3><p>Ferramentas como PowerDesigner, erwin e DBeaver extraem o modelo de um banco existente. Esse modelo extraído é mais confiável do que a documentação antiga.</p></article>
+        <article class="card"><span class="label">Evolução</span><h3>Versionar o esquema</h3><p>Ferramentas como Liquibase e Flyway versionam o banco junto com o código, de modo que o modelo evolui por migrações revisadas.</p></article>
+        <article class="card"><span class="label">Análise</span><h3>Desnormalizar para leitura</h3><p>Em cargas analíticas, o esquema em estrela de Kimball continua sendo a referência para leitura rápida em BI, e a normalização excessiva encarece cada consulta.</p></article>
       </div>
-      <div class="slide-content">
-        <div class="code-block">
-          <button class="copy-btn"
-            onclick="navigator.clipboard.writeText(this.parentElement.querySelector('pre').textContent)">Copiar</button>
-          <pre>var client = new MongoClient("mongodb://localhost:27017");
-var db = client.GetDatabase("meuApp");
+      <div class="callout reveal">No método DAIA-E, a desnormalização é uma decisão registrada com a alternativa rejeitada, e as migrações são escritas na SP4, com script de reversão para cada uma.</div>
+    </div>
+  </section>
 
-// Define o $jsonSchema como BsonDocument
-var schema = new BsonDocument {
-  { "bsonType", "object" },
-  { "required", new BsonArray { "_id", "name", "address" } },
-  { "properties", new BsonDocument {
-    { "_id",     new BsonDocument("bsonType", "objectId") },
-    { "name",    new BsonDocument("bsonType", "string") },
-    { "email",   new BsonDocument("bsonType", "string") },
-    { "address", new BsonDocument {
-      { "bsonType", "object" },
-      { "required", new BsonArray { "street" } },
-      { "properties", new BsonDocument {
-        { "street", new BsonDocument("bsonType", "string") },
-        { "number", new BsonDocument("bsonType", "string") },
-        { "zip",    new BsonDocument("bsonType", "string") }
-      }}
-    }},
-    { "books", new BsonDocument {
-      { "bsonType", "array" },
-      { "items",    new BsonDocument("bsonType", "objectId") }
-    }}
-  }}
-};
+  <!-- ====== SLIDE 26: RELACIONAL, DOCUMENTO OU HÍBRIDO ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Relacional, documentos ou híbrido</div><p class="ss">A escolha do banco é uma decisão de arquitetura, tomada na SP3 com a alternativa rejeitada registrada. Hoje o grupo reúne os argumentos, a partir do modelo conceitual e das consultas que os cenários medem.</p></header>
+      <table class="tbl reveal">
+        <thead><tr><th>Critério</th><th>Favorece o relacional</th><th>Favorece documentos</th></tr></thead>
+        <tbody>
+          <tr><td>Consistência</td><td>Operações que alteram várias entidades precisam valer juntas</td><td>Cada operação altera um único agregado</td></tr>
+          <tr><td>Consultas</td><td>Agregações e junções variadas, definidas por quem analisa</td><td>Leituras previsíveis de um agregado inteiro</td></tr>
+          <tr><td>Integridade</td><td>Relações entre entidades protegidas por restrições</td><td>Estrutura do documento protegida por <code>$jsonSchema</code></td></tr>
+          <tr><td>Evolução</td><td>Esquema estável, alterado por migrações</td><td>Formato do documento que varia entre registros</td></tr>
+        </tbody>
+      </table>
+      <div class="callout dark reveal">O grupo anota os argumentos em <code>docs/alternativas-dados.md</code>, com o critério usado e a opção preterida. O arquivo é criado pelo grupo no editor e serve de entrada para a decisão da SP3. Há um PostgreSQL disponível para os grupos que escolherem o modelo relacional.</div>
+    </div>
+  </section>
 
-// Cria coleção com validator
-await db.CreateCollectionAsync("authors",
-  new CreateCollectionOptions {
-    Validator = new BsonDocument("$jsonSchema", schema),
-    ValidationAction = DocumentValidationAction.Error,
-    ValidationLevel  = DocumentValidationLevel.Moderate
-  });</pre>
-        </div>
+  <!-- ====== SLIDE 27: PASSO 1 — PEDIDO ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Passo 1: pedir a visão de informação ao assistente</div><p class="ss">No terminal, dentro da pasta do repositório do grupo, uma pessoa confirma o estado da SP2 e abre o assistente. O pedido delimita o que ele produz: o modelo conceitual e o artefato que o registra, sem tecnologia.</p></header>
+      <div class="code-mini reveal"><span class="code-cap">Terminal, na raiz do repositório do grupo</span><pre>daia status
+daia gate SP2</pre></div>
+      <div class="code-mini reveal"><span class="code-cap">Pedido ao assistente</span><pre style="white-space:pre-wrap">Rode `daia next --json` e leia `.daia/guide.md`, `.daia/agents/po.md` e `.daia/schemas/view.schema.json`.
+Descreva a visão de informação da SP2. Escreva o modelo conceitual em `docs/modelo-informacao.md`, com as entidades, os atributos que o negócio reconhece, as relações e as consultas que o modelo precisa atender. Para cada entidade, indique o requisito ou o artefato de negócio que a origina, e não crie entidade sem origem.
+Registre a visão em `.daia/model/views/VW-information.json`, com `viewpoint` information, `sprint` SP2 e o modelo estático apontando para o arquivo. Não escolha banco de dados e não escreva DDL, porque o esquema pertence à SP3. Ao final, rode `daia gate SP2`.</pre></div>
+      <div class="callout reveal">O papel <code>po.md</code> responde pela visão de informação na SP2. A proibição de DDL no pedido segue a regra do método segundo a qual nenhum esquema de banco é escrito antes da SP3.</div>
+    </div>
+  </section>
 
-        <div class="two-columns" style="margin-top:15px;">
-          <div class="column">
-            <h3>O que acontece?</h3>
-            <ul>
-              <li><code>InsertOneAsync(author)</code> <strong>falha</strong> se <code>Address</code> ausente (1–1)</li>
-              <li><code>InsertOneAsync(author)</code> <strong>aceita</strong> sem <code>Books</code> (0–N)</li>
-              <li>Validação estrutural <strong>no banco</strong>, sem duplicar lógica na app</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>Alternativa: collMod</h3>
-            <p>Para alterar o validator de uma coleção existente, use o comando <code>collMod</code>:</p>
-            <div class="code-block">
-              <pre>db.RunCommand(new BsonDocument {
-  { "collMod", "authors" },
-  { "validator", new BsonDocument(
-    "$jsonSchema", schema
-  )}
-});</pre>
-            </div>
-          </div>
-        </div>
+  <!-- ====== SLIDE 28: PASSO 2 — LER ARTEFATOS ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Passo 2: ler os dois artefatos gerados</div><p class="ss">A visão de informação tem duas partes. O arquivo JSON declara a visão, a quem ela responde e onde está o modelo, e o arquivo Markdown contém o modelo conceitual que o grupo revisa linha a linha.</p></header>
+      <div class="g2 reveal">
+        <div class="code-mini"><span class="code-cap">.daia/model/views/VW-information.json</span><pre>{
+  "id": "VW-information",
+  "kind": "View",
+  "viewpoint": "information",
+  "title": "Modelo conceitual de informação do painel de metas",
+  "addresses_concerns": ["CON-decisao-atrasada"],
+  "stakeholders": ["STK-gerente-comercial", "STK-diretoria"],
+  "models": [
+    {
+      "kind": "static",
+      "notation": "entity-relationship",
+      "path": "docs/modelo-informacao.md"
+    }
+  ],
+  "sprint": "SP2",
+  "provenance": { "drafted_by": "ai-assisted" }
+}</pre></div>
+        <div class="code-mini"><span class="code-cap">docs/modelo-informacao.md (trecho, com omissões marcadas com ...)</span><pre style="white-space:pre-wrap">| Entidade | Atributos | Origem |
+|----------|-----------|--------|
+| Regiao | nome, gerente responsável | RF-regioes-abaixo-da-meta |
+| Meta | região, semana, valor previsto | RF-consolidado-semanal, BP-revisar-metas |
+...
+
+Relações: uma Regiao tem muitas Metas e muitas Vendas; ...
+
+Consultas que o modelo precisa atender: consolidado semanal de realizado e previsto por região (RF-consolidado-semanal, QS-carga-consolidado) ...</pre></div>
+      </div>
+      <div class="callout reveal">Na leitura, o grupo confere três pontos: toda entidade aponta para um requisito existente, todo requisito funcional encontra no modelo os dados de que precisa e nenhum atributo traz tipo, chave ou nome de tecnologia.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 29: PASSO 3 — GATE E VERIFY ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Passo 3: conferir com o gate e registrar a verificação</div><p class="ss">O gate confere a estrutura da visão e a existência do arquivo que ela referencia. Depois de o gate passar, <code>daia verify SP2</code> registra que a etapa foi verificada e aguarda a decisão humana.</p></header>
+      <div class="g2 reveal">
+        <div class="code-mini"><span class="code-cap">daia gate SP2 quando o arquivo do modelo não existe</span><pre style="white-space:pre-wrap">x ARTIFACT-FILE (Art. VII)
+   VW-information Arquivo inexistente ou inseguro: docs/modelo-informacao.md
+
+BLOQUEADO — 1 violacao(oes) inegociavel(is)</pre></div>
+        <div class="code-mini"><span class="code-cap">daia gate SP2 e daia verify SP2 (linhas omitidas marcadas com ...)</span><pre style="white-space:pre-wrap">19 regras | 15 artefatos | 0 bloqueio(s) | 0 alerta(s) | 1 informativo(s)
+...
+PASSOU — o gate nao encerra a baseline. Art. II exige assinatura humana:
+  daia baseline sign SP2 --by "&lt;nome&gt;" --rationale "&lt;razao&gt;"
+
+...
+Verificado; aguarda decisao humana.</pre></div>
+      </div>
+      <table class="tbl tbl-sm reveal" style="margin-top:11px">
+        <thead><tr><th>O que o gate confere</th><th>O que só a leitura do grupo confere</th></tr></thead>
+        <tbody>
+          <tr><td>A visão segue o esquema, e as preocupações e as partes interessadas citadas existem</td><td>As entidades correspondem ao que o parceiro reconhece no negócio</td></tr>
+          <tr><td>O arquivo indicado em <code>path</code> existe dentro do repositório</td><td>O modelo acomoda os dados reais inventariados na Aula 1 e as consultas dos requisitos</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 30: PASSO 4 — ASSINAR LB2 ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Passo 4: assinar a linha de base 2</div><p class="ss">A assinatura é o ato humano que encerra a SP2. Quem assina declara ter conferido os requisitos, os cenários e o modelo de informação, e o método registra o nome, a justificativa e o estado do modelo.</p></header>
+      <div class="code-mini reveal"><span class="code-cap">Terminal, na raiz do repositório do grupo</span><pre>daia baseline sign SP2 --by "Ana Souza" --rationale "Requisitos, cenários e modelo de informação revisados com o parceiro"
+daia baseline list</pre></div>
+      <div class="g2 reveal">
+        <div class="code-mini"><span class="code-cap">Saída de daia baseline sign</span><pre>Baseline SP2 encerrada.
+  decisao   accepted
+  assinante Ana Souza
+  estado    sha256:7877f97799b3b4b3</pre></div>
+        <div class="code-mini"><span class="code-cap">Saída de daia baseline list (linhas omitidas marcadas com ...)</span><pre style="white-space:pre-wrap">SP1 accepted por Ana Souza em 2026-12-23 valida
+...
+SP2 accepted por Ana Souza em 2026-12-23 valida
+...
+SP3 nao encerrada</pre></div>
+      </div>
+      <div class="callout reveal">Depois da assinatura, <code>daia next</code> passa a indicar a SP3, com as entregas <code>View</code>, <code>ArchitectureDecision</code>, <code>Correspondence</code> e <code>TestContract</code>. Os bloqueios que aparecem ali são o trabalho das Aulas 4 a 8.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 31: O QUE A LB2 PROTEGE ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">O que a linha de base 2 protege</div><p class="ss">O estado registrado na assinatura cobre os artefatos da SP2 e o arquivo do modelo de informação. Qualquer alteração posterior aparece na lista de linhas de base, e o grupo decide se a mudança justifica uma nova assinatura.</p></header>
+      <div class="g2 g2-gate reveal">
+        <div class="code-mini"><span class="code-cap">daia baseline list depois de editar docs/modelo-informacao.md</span><pre style="white-space:pre-wrap">SP1 accepted por Ana Souza em 2026-12-23 valida
+...
+SP2 accepted por Ana Souza em 2026-12-23 modelo mudou desde a assinatura
+...</pre></div>
+        <table class="tbl tbl-sm">
+          <thead><tr><th>Decisão humana da etapa</th><th>Quem decide</th></tr></thead>
+          <tbody>
+            <tr><td>As entidades e os termos correspondem ao negócio</td><td>O grupo, com o parceiro</td></tr>
+            <tr><td>Uma entidade sem origem é removida ou ganha um requisito</td><td>O grupo</td></tr>
+            <tr><td>A linha de base 2 é assinada, com nome e justificativa</td><td>Uma pessoa do grupo</td></tr>
+            <tr><td>O banco será relacional, de documentos ou híbrido</td><td>O grupo, na SP3, com alternativa registrada</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout reveal">Por essa razão o esquema físico não é escrito dentro de <code>docs/modelo-informacao.md</code>. Chaves, tipos e índices mudam ao longo da SP3, e cada edição invalidaria a assinatura de um modelo conceitual que continua o mesmo.</div>
+    </div>
+  </section>
+
+  <!-- ====== SLIDE 32: ENTREGA DA SPRINT 1 ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Entrega da Sprint 1: critérios de avaliação</div><p class="ss">A entrega avalia a concepção inicial dos diagramas UML de classes e de sequência e a visão total do sistema no diagrama de componentes do modelo C4. Os diagramas são iniciais e devem evoluir nas próximas sprints.</p></header>
+      <table class="tbl reveal">
+        <thead><tr><th>Diagrama</th><th>Peso</th><th>Critérios</th></tr></thead>
+        <tbody>
+          <tr><td>Classes</td><td>30%</td><td>Estrutura e organização (15%): classes bem estruturadas, atributos e métodos claros, relacionamentos bem representados. Coerência e consistência (15%): alinhamento com os requisitos e com o contexto do sistema</td></tr>
+          <tr><td>Sequência</td><td>30%</td><td>Clareza e detalhamento (15%): interações e mensagens compreensíveis ao longo do tempo. Correção e precisão (15%): fluxo de mensagens correto e completo</td></tr>
+          <tr><td>Componentes (C4)</td><td>40%</td><td>Visualização global (20%): visão clara do sistema e dos componentes principais. Integração com a UML (20%): coerência entre os níveis de abstração</td></tr>
+        </tbody>
+      </table>
+      <div class="g2 reveal" style="margin-top:11px">
+        <article class="card"><span class="label">Observações</span><h3>Diagramas iniciais</h3><p>A avaliação considera que os diagramas vão mudar, e a devolutiva aponta pontos fortes e oportunidades de melhoria.</p></article>
+        <article class="card dark"><span class="label dark">Resultado esperado</span><h3>Coerência com a SP2</h3><p>Classes e sequência coerentes com os requisitos, C4 com visão global integrada à UML e diagramas que se adaptam à devolutiva.</p></article>
       </div>
     </div>
+  </section>
 
-    <!-- Slide Final: Entrega da Sprint -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">📦 Entrega da Sprint: Avaliação</div>
-        <div class="slide-subtitle">UML + C4 com visão integrada</div>
+  <!-- ====== SLIDE 33: DESAFIO E ENTREGÁVEL ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh dark reveal"><div class="st">Desafio em sala e entregável da Aula 3</div><p class="ss">Cada grupo finaliza em sala o modelo de dados do seu dashboard em visão macro, conforme o negócio, e o apresenta à turma. O entregável reúne o que fica no repositório ao final do encontro.</p></header>
+      <div class="g3 reveal">
+        <article class="card"><span class="label">Visão de informação</span><h3>Modelo conceitual</h3><p>O arquivo <code>docs/modelo-informacao.md</code> e a visão <code>VW-information.json</code>, gerados com o assistente e revisados pelo grupo, com a origem de cada entidade.</p></article>
+        <article class="card dark"><span class="label dark">Linha de base 2</span><h3>SP2 assinada</h3><p>O comando <code>daia baseline list</code> mostra a SP2 como aceita e válida, com o nome de quem assinou e a justificativa.</p></article>
+        <article class="card grn"><span class="label grn">Entrada da SP3</span><h3>Alternativas de dados</h3><p>A nota <code>docs/alternativas-dados.md</code>, escrita pelo grupo, com os argumentos para banco relacional, de documentos ou híbrido e as consultas críticas que usarão parâmetros.</p></article>
       </div>
-      <div class="slide-content">
-        <h2>Objetivo da Avaliação</h2>
-        <p>Avaliar a concepção inicial dos diagramas UML de sequência e classes, além da visualização total com base no
-          diagrama de componentes do modelo C4, considerando possíveis mudanças nas próximas sprints.</p>
-
-        <h2 style="margin-top: 18px;">Critérios de Avaliação</h2>
-        <div class="two-columns">
-          <div class="column">
-            <h3>Diagrama de Classes (30%)</h3>
-            <ul>
-              <li><strong>Estrutura e Organização (15%):</strong> classes bem estruturadas, atributos e métodos claros,
-                relacionamentos bem representados.</li>
-              <li><strong>Coerência e Consistência (15%):</strong> alinhamento com requisitos e contexto do sistema.
-              </li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>Diagrama de Sequência (30%)</h3>
-            <ul>
-              <li><strong>Clareza e Detalhamento (15%):</strong> interações e mensagens compreensíveis ao longo do
-                tempo.
-              </li>
-              <li><strong>Correção e Precisão (15%):</strong> fluxo de mensagens correto e completo.</li>
-            </ul>
-          </div>
-        </div>
-        <div class="column" style="margin-top: 18px;">
-          <h3>Diagrama de Componentes (C4) (40%)</h3>
-          <ul>
-            <li><strong>Visualização Global (20%):</strong> visão clara do sistema e componentes principais.</li>
-            <li><strong>Integração com UML (20%):</strong> coerência entre níveis de abstração e visão coesa.</li>
-          </ul>
-        </div>
-
-        <div class="two-columns" style="margin-top: 18px;">
-          <div class="column">
-            <h3>Observações</h3>
-            <ul>
-              <li><strong>Flexibilidade:</strong> diagramas são iniciais e devem evoluir nas próximas sprints.</li>
-              <li><strong>Feedback contínuo:</strong> foco em pontos fortes e oportunidades de melhoria.</li>
-            </ul>
-          </div>
-          <div class="column">
-            <h3>Resultados Esperados</h3>
-            <ul>
-              <li>Classes bem estruturadas e coerentes.</li>
-              <li>Sequência clara e detalhada.</li>
-              <li>C4 com visão global e integração com UML.</li>
-              <li>Adaptabilidade dos diagramas ao feedback.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
+      <div class="callout reveal">Na apresentação, cada grupo mostra as entidades e as relações principais e responde a três perguntas: qual é a entidade central do dashboard, que requisito origina cada entidade e que consulta do painel pesa mais na escolha do banco.</div>
     </div>
+  </section>
 
-    <!-- Footer Navigation -->
-    <!-- Slide Final: Desafio -->
-    <div class="slide">
-      <div class="slide-header">
-        <div class="slide-title">🏁 Desafio Final</div>
-      </div>
-      <div class="slide-content">
-        <h2>Modelagem de Dados (SQL ou NoSQL)</h2>
-        <ul style="font-size: 1.4rem; margin-top: 30px;">
-          <li>1. Foquem em <strong>modelar o dado</strong> conforme o negócio (macro visão).</li>
-          <li>2. Escolham SQL ou NoSQL (vocês já têm um PostgreSQL disponível).</li>
-          <li>3. Finalizem a modelagem em sala.</li>
-          <li>4. Cada grupo apresenta sua modelagem de forma macro.</li>
-        </ul>
-      </div>
+  <!-- ====== SLIDE 34: AUTOESTUDOS E LEITURAS ====== -->
+  <section class="slide">
+    <div class="sc">
+      <header class="sh si reveal"><div class="st">Autoestudos e leituras</div><p class="ss">Os materiais abaixo fixam o conteúdo da aula e aprofundam a modelagem por agregados. A referência completa de cada obra está no material de leitura.</p></header>
+      <table class="tbl reveal">
+        <thead><tr><th>Material</th><th>Tipo</th><th>Para que consultar</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://www.youtube.com/watch?v=dexYwp7OpiI" target="_blank" rel="noopener">Como conectar ao PostgreSQL no Entity Framework</a></td><td>Vídeo da DevMedia, 5 minutos</td><td>Conexão de uma aplicação .NET ao PostgreSQL</td></tr>
+          <tr><td><a href="https://medium.com/aspnetrun/build-catalog-microservice-using-asp-net-core-mongodb-and-docker-container-88b8fd4d5040" target="_blank" rel="noopener">Microservices Using ASP.NET Core, MongoDB and Docker Container</a></td><td>Artigo</td><td>Microsserviço de catálogo com MongoDB em contêiner</td></tr>
+          <tr><td><a href="https://rsdjournal.org/rsd/article/download/17776/15626/221575" target="_blank" rel="noopener">Diagrama Entidade-Relacionamento</a></td><td>Artigo acadêmico em PDF</td><td>Aprofundamento da modelagem entidade-relacionamento</td></tr>
+          <tr><td><a href="https://repositorio.ufsc.br/bitstream/handle/123456789/192161/TCC%20Documento%20Final.pdf?sequence=1&amp;isAllowed=y" target="_blank" rel="noopener">Mapeamento de Modelagem Lógica de Dados Orientado a Agregados</a></td><td>TCC de Godinho (UFSC, 2018)</td><td>Mapeamento do modelo lógico em árvore para bancos NoSQL, base dos slides de <code>$jsonSchema</code></td></tr>
+          <tr><td>Domain-Driven Design</td><td>Livro de Eric Evans</td><td>Agregados, contextos delimitados e linguagem ubíqua</td></tr>
+        </tbody>
+      </table>
+      <div class="callout reveal">A Aula 4 abre a SP3 com orientação a objetos e TDD: o grupo escreve os contratos de teste em fase vermelha a partir dos requisitos e dos cenários assinados hoje.</div>
     </div>
-
-    <!-- Footer Navigation -->
+  </section>
 
 <!-- encontro:meta:start -->
-<div class="slide encontro-slide"><div class="sc"><section class="encontro-meta" data-encontro-ficha><h2>Sobre este encontro</h2><p class="encontro-ref">Modelagem do Banco de Dados · Prof. Afonso</p><div class="encontro-item" data-encontro="objetivo"><h3>Objetivo de aprendizagem</h3><p>Ao final do encontro, o estudante deve ser capaz de aplicar ao projeto os conceitos de Modelagem do Banco de Dados. Escopo do encontro: Projete e implemente bancos de dados relacionais eficientes e escaláveis.</p></div><div class="encontro-item" data-encontro="estrategia"><h3>Estratégia do encontro</h3><p>Exposição dialogada dos conceitos, alternada com aplicação guiada ao projeto do grupo, e fechamento com verificação do entendimento.</p></div><div class="encontro-item" data-encontro="agenda"><h3>Estrutura do encontro</h3><ol><li>Agenda Consolidada</li><li>1) Como o SQL funciona de verdade</li><li>2) Linguagens do SQL (DDL, DML, DCL, TCL)</li><li>3) Performance e objetos de apoio</li><li>4) Segurança: SQL Injection</li><li>5) Dapper e integração com .NET</li><li>6) Além do ER: visão corporativa</li><li>7) NoSQL orientado a agregados</li></ol></div></section></div></div>
+<div class="slide encontro-slide"><div class="sc"><section class="encontro-meta" data-encontro-ficha><h2>Sobre este encontro</h2><p class="encontro-ref">Modelagem do Banco de Dados · Prof. Afonso</p><div class="encontro-item" data-encontro="objetivo"><h3>Objetivo de aprendizagem</h3><p>Ao final do encontro, o estudante deve ser capaz de derivar dos requisitos o modelo conceitual de dados do dashboard do grupo, explicar como o banco executa uma consulta e como a consulta parametrizada impede a injeção de SQL, comparar a modelagem relacional com a de documentos por agregados e descrever com o assistente de IA a visão de informação da SP2 do método DAIA-E, conferindo-a com daia gate SP2 antes de assinar a linha de base 2.</p></div><div class="encontro-item" data-encontro="estrategia"><h3>Estratégia do encontro</h3><p>Exposição dialogada com código sobre níveis de modelagem, execução de consultas, DDL, DML, índices, transações ACID, injeção de SQL, Dapper e NoSQL por agregados, seguida de prática guiada no terminal: o grupo pede ao assistente o modelo conceitual, confere a origem de cada entidade, verifica com o gate da SP2 e assina a linha de base 2. O encontro termina com a apresentação do modelo de cada grupo e os critérios da entrega da Sprint 1.</p></div><div class="encontro-item" data-encontro="agenda"><h3>Estrutura do encontro</h3><ol><li>Abertura, objetivo e posição da aula no método DAIA-E — 5 min</li><li>Do requisito ao dado: níveis de modelagem, contextos delimitados e governança — 15 min</li><li>Execução da consulta, categorias do SQL, DDL e DML — 15 min</li><li>Índices, plano de execução, views, triggers e transações ACID — 10 min</li><li>Injeção de SQL, consulta parametrizada e Dapper — 15 min</li><li>NoSQL por agregados, $jsonSchema e critérios de escolha do banco — 15 min</li><li>Passo a passo da visão de informação: pedido, artefatos, daia gate SP2 e assinatura da linha de base 2 — 30 min</li><li>Apresentação dos grupos, entrega da Sprint 1 e entregável — 15 min</li></ol></div></section></div></div>
 <!-- encontro:meta:end -->
-<div class="slide-footer">
-    <div class="footer-links">
-      <a href="../../home-module-9-sistemas-informacao.html" class="back-home">🏠 Home</a>
-      <a href="../materials/lesson-3-material.html" class="back-home material">📖 Material</a>
-    </div>
-    <div class="nav-wrapper">
-      <div class="nav-buttons"><button id="prev-btn" onclick="previousSlide()">← Anterior</button></div>
-      <div class="slide-counter"><span id="current-slide">1</span> / <span id="total-slides">1</span></div>
-      <div class="nav-buttons"><button id="next-btn" onclick="nextSlide()">Próximo →</button></div>
-    </div>
-    <button class="fullscreen-btn" onclick="toggleFullScreen()" title="Tela cheia">⛶</button>
+</div>
+
+<footer class="slide-footer">
+  <div class="footer-links">
+    <a href="../../home-module-9-sistemas-informacao.html" class="back-home">🏠 Home</a>
+    <a href="../materials/lesson-3-material.html" class="back-home material-link">📖 Material</a>
   </div>
+  <div class="nav-wrapper">
+    <button class="nav-btn" id="prev" type="button">← Anterior</button>
+    <div class="slide-counter"><span id="current-slide">1</span> / <span id="total-slides">35</span></div>
+    <button class="nav-btn" id="next" type="button">Próximo →</button>
+    <button class="fullscreen-btn" id="fullscreen" type="button" aria-label="Alternar tela cheia">⛶</button>
+  </div>
+</footer>
 
 <script>
-      let currentSlide = 0;
-      const slides = document.querySelectorAll('.slide');
-      const totalSlides = slides.length;
-      document.getElementById('total-slides').textContent = totalSlides;
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const current = document.getElementById('current-slide');
+  const total = document.getElementById('total-slides');
+  const previous = document.getElementById('prev');
+  const next = document.getElementById('next');
+  let slideIndex = 0;
 
-      function toggleFullScreen() {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen();
-        } else {
-          if (document.exitFullscreen) {
-            document.exitFullscreen();
-          }
-        }
-      }
+  function animateActiveSlide() {
+    const active = slides[slideIndex];
+    const items = active ? Array.from(active.querySelectorAll('.reveal')) : [];
+    if (!items.length || !window.__anime) return;
+    window.__anime.animate(items, {
+      opacity: { from: 0, to: 1 },
+      y: { from: 12, to: 0 },
+      delay: window.__anime.stagger(45),
+      duration: 420,
+      ease: 'outQuad'
+    });
+  }
 
-      function showSlide(index) {
-        slides.forEach((slide, i) => { slide.classList.remove('active'); if (i === index) slide.classList.add('active'); });
-        currentSlide = index;
-        document.getElementById('current-slide').textContent = index + 1;
-        document.getElementById('prev-btn').disabled = index === 0;
-        document.getElementById('next-btn').disabled = index === totalSlides - 1;
-      }
-      function nextSlide() { if (currentSlide < totalSlides - 1) showSlide(currentSlide + 1); }
-      function previousSlide() { if (currentSlide > 0) showSlide(currentSlide - 1); }
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
-        else if (e.key === 'ArrowLeft') previousSlide();
-        else if (e.key === 'f' || e.key === 'F') toggleFullScreen();
-      });
-      showSlide(0);
-    </script>
+  function showSlide(index) {
+    slideIndex = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, position) => slide.classList.toggle('active', position === slideIndex));
+    current.textContent = String(slideIndex + 1);
+    total.textContent = String(slides.length);
+    previous.disabled = slideIndex === 0;
+    next.disabled = slideIndex === slides.length - 1;
+    animateActiveSlide();
+  }
+
+  window.showSlide = showSlide;
+  previous.addEventListener('click', () => showSlide(slideIndex - 1));
+  next.addEventListener('click', () => showSlide(slideIndex + 1));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight' || event.key === 'PageDown') showSlide(slideIndex + 1);
+    if (event.key === 'ArrowLeft' || event.key === 'PageUp') showSlide(slideIndex - 1);
+  });
+  document.getElementById('fullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  });
+  window.addEventListener('anime-ready', animateActiveSlide);
+  showSlide(0);
+</script>
 <!-- semana:js:start -->
 <script src="../../../js/semana-ano.js" defer></script>
 <!-- semana:js:end -->
 </body>
-
 </html>
